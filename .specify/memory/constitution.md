@@ -1,50 +1,71 @@
-# [PROJECT_NAME] Constitution
-<!-- Example: Spec Constitution, TaskFlow Constitution, etc. -->
+# Sentia 项目宪章
 
-## Core Principles
+## 核心原则
 
-### [PRINCIPLE_1_NAME]
-<!-- Example: I. Library-First -->
-[PRINCIPLE_1_DESCRIPTION]
-<!-- Example: Every feature starts as a standalone library; Libraries must be self-contained, independently testable, documented; Clear purpose required - no organizational-only libraries -->
+### 一、需求驱动的 MVP
 
-### [PRINCIPLE_2_NAME]
-<!-- Example: II. CLI Interface -->
-[PRINCIPLE_2_DESCRIPTION]
-<!-- Example: Every library exposes functionality via CLI; Text in/out protocol: stdin/args → stdout, errors → stderr; Support JSON + human-readable formats -->
+本项目是用于练手的 MVP 演示实现。开发必须围绕给定需求快速交付可演示的核心功能，
+不得为未提出的未来需求增加功能或基础设施。
+业务决策及影响使用效果的技术决策必须先与用户对齐，说明方案对业务的实际影响。
 
-### [PRINCIPLE_3_NAME]
-<!-- Example: III. Test-First (NON-NEGOTIABLE) -->
-[PRINCIPLE_3_DESCRIPTION]
-<!-- Example: TDD mandatory: Tests written → User approved → Tests fail → Then implement; Red-Green-Refactor cycle strictly enforced -->
+### 二、核心路径正确
 
-### [PRINCIPLE_4_NAME]
-<!-- Example: IV. Integration Testing -->
-[PRINCIPLE_4_DESCRIPTION]
-<!-- Example: Focus areas requiring integration tests: New library contract tests, Contract changes, Inter-service communication, Shared schemas -->
+实现必须保证需求定义的核心用户路径能够完成，且关键业务规则与结果正确。
+发现阻断核心路径或导致核心结果错误的问题，必须修复后再宣告完成。
+快速交付不能替代核心功能的正确性验证。
 
-### [PRINCIPLE_5_NAME]
-<!-- Example: V. Observability, VI. Versioning & Breaking Changes, VII. Simplicity -->
-[PRINCIPLE_5_DESCRIPTION]
-<!-- Example: Text I/O ensures debuggability; Structured logging required; Or: MAJOR.MINOR.BUILD format; Or: Start simple, YAGNI principles -->
+### 三、精简验证门槛
 
-## [SECTION_2_NAME]
-<!-- Example: Additional Constraints, Security Requirements, Performance Standards, etc. -->
+功能交付必须通过静态校验、核心单元测试，并连接内置浏览器执行核心路径冒烟。
+静态校验包括项目现有的 lint 与类型检查；核心单测聚焦关键业务规则与结果，
+不为简单展示或实现细节堆叠测试。不编排集成测试，不设置测试覆盖率门槛。
+浏览器冒烟必须实际操作核心路径并核对结果，不能以阅读代码代替执行。
 
-[SECTION_2_CONTENT]
-<!-- Example: Technology stack requirements, compliance standards, deployment policies, etc. -->
+### 四、直接实现与有限范围
 
-## [SECTION_3_NAME]
-<!-- Example: Development Workflow, Review Process, Quality Gates, etc. -->
+优先选择满足当前需求的直接实现，避免过度抽象和防御性编程。
+不得为了潜在扩展预先设计通用框架、插件机制或额外分层，不以可拓展性作为设计目标。
+仅保留当前核心路径需要的输入校验和错误处理。
+不做多环境管理与隔离；无需考虑无障碍，也不将其列为实现或验收要求。
+这些范围限制用于控制练手项目的复杂度与交付时间。
 
-[SECTION_3_CONTENT]
-<!-- Example: Code review requirements, testing gates, deployment approval process, etc. -->
+### 五、中文文档
 
-## Governance
-<!-- Example: Constitution supersedes all other practices; Amendments require documentation, approval, migration plan -->
+所有项目文档必须使用中文编写，包括规格、计划、任务、开发说明和验收记录。
+代码标识符、命令、路径及必要的技术专有名词可保留原文，说明文字必须使用中文。
+文档只记录当前需求、关键决定、操作方法与验证结果，避免维护与当前交付无关的材料。
 
-[GOVERNANCE_RULES]
-<!-- Example: All PRs/reviews must verify compliance; Complexity must be justified; Use [GUIDANCE_FILE] for runtime development guidance -->
+## 项目边界
 
-**Version**: [CONSTITUTION_VERSION] | **Ratified**: [RATIFICATION_DATE] | **Last Amended**: [LAST_AMENDED_DATE]
-<!-- Example: Version: 2.1.1 | Ratified: 2025-06-13 | Last Amended: 2025-07-16 -->
+沿用项目现有技术栈、目录和命令，具体约定以 `AGENTS.md` 为开发入口。
+不得将生产级架构、多环境体系、集成测试编排、覆盖率指标或无障碍专项工作
+作为本 MVP 的默认任务或交付前置条件。
+已有密钥保护和数据权限约定仍须遵守，精简实现不意味着移除当前所需的安全边界。
+
+## 开发与验收流程
+
+1. 从给定需求明确核心用户路径、关键业务规则和可观察的成功结果。
+2. 对影响业务或使用效果的选择先完成用户对齐，再拆分最小必要任务并实现。
+3. 执行 `npm run lint`、`npm run tscheck`，运行与本次核心逻辑相关的单元测试。
+4. 连接内置浏览器，实际完成核心路径冒烟并核对结果。
+5. 记录执行的检查、结果及未解决的问题；必要检查受环境限制时明确说明未完成，
+   不得将未执行或失败的检查描述为通过。
+
+规格、计划、任务与评审必须遵守上述范围和验收门槛。
+通过静态校验、核心单测和浏览器冒烟，且核心路径正确，即满足本 MVP 的质量门槛；
+不得自行追加本宪章排除的工程要求。
+
+## 治理
+
+本宪章规定项目开发范围和质量门槛。后续规格、计划、任务及实施必须检查与其一致性；
+通用模板中的额外工程要求不能自动扩大项目范围。
+
+修订必须依据用户明确的新要求或确认，记录修订理由、受影响原则与生效日期。
+首次制定版本为 1.0.0；不兼容的原则删除或重新定义提升主版本，
+新增原则或实质扩充要求提升次版本，仅澄清措辞或修正错误提升补丁版本。
+每次修订必须同步更新版本和最后修订日期，保留首次批准日期。
+
+实施与交付评审必须检查范围、核心路径、三项验证及中文文档要求。
+如新需求与本宪章冲突，先与用户对齐并修订宪章，再执行相关变更。
+
+**版本**：1.0.0 | **批准日期**：2026-12-07 | **最后修订日期**：2026-12-07

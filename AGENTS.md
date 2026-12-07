@@ -2,6 +2,8 @@
 
 本文件是后续开发的文档起点；必须随开发进度实时更新技术栈、目录、命令和约定。
 
+开发前必须阅读并遵守[项目宪章](.specify/memory/constitution.md)，其中规定了 MVP 开发范围、质量门槛与文档要求。
+
 ## 技术栈
 - Next.js 16.5 App Router、React 19、TypeScript。
 - Tailwind CSS 4、shadcn/ui（base-nova）、lucide-react。

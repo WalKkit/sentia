@@ -37,3 +37,5 @@
 - 初始化不创建业务表；后续新增公开表必须启用 RLS 并按业务授权。
 - 已使用 Context7 ID：`/supabase/ssr`；实现依据 Supabase skill 与官方 Next.js SSR 指南。
 - 2026-12-07 验证：云端 `select 1` 返回 1，本地 Publishable Key 请求 Auth 配置接口返回 HTTP 200；lint 与类型检查通过。生产构建受执行环境端口绑定权限限制（Turbopack `Operation not permitted`），未完成。
+- 2026-12-07 再次核验：按用户确认复用现有项目，状态为 `ACTIVE_HEALTHY`；数据库查询 `select 1 as connection_ok` 返回 1，`npm run check:supabase` 返回 HTTP 200，lint 与类型检查通过。确认 `.env.local` 被 Git 忽略且包含 `SECRET_KEY` 模板；前后端客户端无需重复初始化。本次未重新执行生产构建。
+- 若受限执行环境出现 `ENOTFOUND`，需在允许网络访问的环境重新执行连接检查；不能仅凭云端 SQL 成功认定本地连接可用。

@@ -10,6 +10,7 @@
 - Biome 2：格式化、lint 和安全修复；npm 管理依赖。
 
 ## 项目速览
+- `docs/requirements.md`：用户已确认的「心情调酒室」第一版需求，包含四题问答、推荐、虚拟装扮、作品卡与七天进度保留规则；当前仅完成需求定义，尚未实现业务功能。
 - `app/`：根布局、全局样式与简单占位首页。
 - `components/ui/`：shadcn 组件；`lib/utils.ts`：样式工具。
 - `.githooks/pre-commit`、`scripts/pre-commit.mjs`：提交检查。

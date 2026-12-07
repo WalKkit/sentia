@@ -24,3 +24,16 @@
 - 当前首页仅用于验证组件与图标，无业务功能。
 - `.specify/`：Spec Kit 配置、规范模板与脚本；`.agents/skills/speckit-*`：上游工作流指令。生成的规格、计划、任务和项目文档必须使用中文。
 - Spec Kit 已按 Codex 集成与 sh 脚本初始化；uv 工具当前安装于 `/tmp/sentia-uv`，临时目录清理后需重新安装。
+
+## Supabase
+- 默认 Free 组织中的 `sentia` 项目：`rjriayztlbmtiwdkarso`，新加坡区域（`ap-southeast-1`）。
+- URL：`https://rjriayztlbmtiwdkarso.supabase.co`。
+- 使用固定版本 `@supabase/supabase-js` 2.120.0、`@supabase/ssr` 0.12.7；提交依赖锁文件。
+- `lib/supabase/client.ts`：浏览器客户端；`server.ts`：按请求创建的服务端客户端；`env.ts`：公共配置检查。
+- `lib/supabase/proxy.ts` 与根目录 `proxy.ts` 负责刷新会话 Cookie；服务端客户端使用 Publishable Key，遵守当前用户的 RLS 权限。
+- `.env.local` 保存 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`，已被 Git 忽略；`.env.example` 为可提交模板。
+- `SECRET_KEY` 留空，手动从项目 Settings > API Keys 复制 Secret key 填入 `.env.local`。禁止使用 `NEXT_PUBLIC_` 前缀，禁止提交或传入浏览器；当前普通客户端不依赖此密钥。
+- `npm run check:supabase` 读取 `.env.local`，验证 Auth 配置接口（需要 Node.js 20.12+ 和网络）。初始化时另通过 MCP 执行 `select 1` 验证数据库；此命令检查 API 连通性，不替代业务表的 RLS 测试。
+- 初始化不创建业务表；后续新增公开表必须启用 RLS 并按业务授权。
+- 已使用 Context7 ID：`/supabase/ssr`；实现依据 Supabase skill 与官方 Next.js SSR 指南。
+- 2026-12-07 验证：云端 `select 1` 返回 1，本地 Publishable Key 请求 Auth 配置接口返回 HTTP 200；lint 与类型检查通过。生产构建受执行环境端口绑定权限限制（Turbopack `Operation not permitted`），未完成。

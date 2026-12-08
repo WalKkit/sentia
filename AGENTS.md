@@ -10,6 +10,8 @@
 - Biome 2：格式化、lint 和安全修复；npm 管理依赖。
 
 ## 项目速览
+- `specs/001-mood-mixology/`：基于已有需求与最新界面定义生成的中文功能规格及质量清单；当前可进入规划，尚未实现业务功能。`.specify/feature.json` 指向此功能目录。
+- `docs/design-reference/`：2026-12-08 用户确认的森夏对话页与装扮页视觉参考及样式说明；后续设计沿用，仍为静态稿。
 - `docs/requirements.md`：用户已确认的「心情调酒室」第一版需求，包含四题问答、推荐、虚拟装扮、作品卡与七天进度保留规则；当前仅完成需求定义，尚未实现业务功能。
 - `app/`：根布局、全局样式与简单占位首页。
 - `components/ui/`：shadcn 组件；`lib/utils.ts`：样式工具。
@@ -42,3 +44,11 @@
 - 2026-12-07 验证：云端 `select 1` 返回 1，本地 Publishable Key 请求 Auth 配置接口返回 HTTP 200；lint 与类型检查通过。生产构建受执行环境端口绑定权限限制（Turbopack `Operation not permitted`），未完成。
 - 2026-12-07 再次核验：按用户确认复用现有项目，状态为 `ACTIVE_HEALTHY`；数据库查询 `select 1 as connection_ok` 返回 1，`npm run check:supabase` 返回 HTTP 200，lint 与类型检查通过。确认 `.env.local` 被 Git 忽略且包含 `SECRET_KEY` 模板；前后端客户端无需重复初始化。本次未重新执行生产构建。
 - 若受限执行环境出现 `ENOTFOUND`，需在允许网络访问的环境重新执行连接检查；不能仅凭云端 SQL 成功认定本地连接可用。
+
+## Requesty 与当前实现计划
+- `specs/001-mood-mixology/plan.md`、`research.md`、`data-model.md`、`contracts/api.md`、`quickstart.md`：已完成规划，尚未实现业务功能。
+- 用户确认 AI 从固定饮品库选三款并写理由、生成名字；10 秒提供备用、30 秒结束请求。作品卡 PNG，手机支持长按保存回退。
+- `.env.example` 与 `.env.local` 已留 `REQUESTY_API_KEY`、`REQUESTY_MODEL` 空模板，由用户填写；仅服务端读取，禁止 NEXT_PUBLIC_ 前缀。计划使用 Requesty Chat Completions HTTP 接口，不增加 AI SDK。
+- Context7 已核实 `/websites/requesty_ai` 和 `/vercel/next.js`；模型未填写，真实 AI 调用尚未验证。后续新增 `test:unit`，当前该命令尚不存在。
+
+- `specs/001-mood-mixology/tasks.md`：已生成 33 项按依赖排序的实施任务，覆盖三个用户故事；尚未开始实施，可进入任务分析或实现。

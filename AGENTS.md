@@ -10,7 +10,7 @@
 - Biome 2：格式化、lint 和安全修复；npm 管理依赖。
 
 ## 项目速览
-- `docs/cocktail-collection/`：2026-12-08 按用户确认的简洁可爱水彩手绘风生成的30款鸡尾酒素材；含独立 PNG、中英文酒名、单杯配方、做法、JSON 数据与生成提示词，尚未接入业务页面。
+- `docs/cocktail-collection-flat/`：30 款纯白背景平涂鸡尾酒插画、单杯配方与做法源素材；`public/mixology/drinks/` 保存酒库插画，`public/mixology/recipe-cards/` 保存 30 款 Sentia 手绘风配方卡（含配料用量与口感）；`lib/mixology/classic-cocktails.ts` 将配方数据接入酒库。
 - `specs/001-mood-mixology/`：基于已有需求与最新界面定义生成的中文功能规格及质量清单；当前可进入规划，尚未实现业务功能。`.specify/feature.json` 指向此功能目录。
 - `docs/design-reference/`：2026-12-08 用户确认的森夏对话页与装扮页视觉参考及样式说明；后续设计沿用，仍为静态稿。
 - `docs/requirements.md`：用户已确认的「心情调酒室」第一版需求，包含四题问答、推荐、虚拟装扮、作品卡与七天进度保留规则；当前仅完成需求定义，尚未实现业务功能。
@@ -53,3 +53,7 @@
 - Context7 已核实 `/websites/requesty_ai` 和 `/vercel/next.js`；模型未填写，真实 AI 调用尚未验证。后续新增 `test:unit`，当前该命令尚不存在。
 
 - `specs/001-mood-mixology/tasks.md`：已生成 33 项按依赖排序的实施任务，覆盖三个用户故事；尚未开始实施，可进入任务分析或实现。
+
+## 鸡尾酒配方卡（2026-12-11）
+- 已按用户确认的 Sentia 奶油纸底、玫瑰粉字与手绘饮品插画版式生成 30 张竖版配方卡，包含单杯配料用量、口感说明及“返回酒库 / 选择这款”页脚；样稿莫吉托计入第 1 张。
+- 图片保存在 `public/mixology/recipe-cards/`，本次完成剩余 29 张并与莫吉托样稿合并核对为 30 张；仅生成素材，尚未接入酒库详情页。

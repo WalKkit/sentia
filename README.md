@@ -1,15 +1,37 @@
 # Sentia
 
-基于 Next.js App Router、TypeScript、Biome、Tailwind CSS、shadcn/ui 和 Lucide 的空白应用。
+面向到店顾客与吧台的酒馆网站，基于 Next.js 16 App Router、React 19、TypeScript、Biome、Tailwind CSS 4、shadcn/ui 和 Lucide。
+
+## 拉取项目
+
+仓库为私有，需先在 GitHub 上被加为协作者并接受邀请，之后才能克隆：
+
+```sh
+git clone git@github.com:WalKkit/sentia.git
+cd sentia
+```
+
+没有配置 SSH 密钥时改用 HTTPS，克隆时登录 GitHub 账号或粘贴 Personal Access Token：
+
+```sh
+git clone https://github.com/WalKkit/sentia.git
+```
+
+仓库约 300 MB，其中大部分是酒单截图与角色素材，首次克隆会稍慢。需要 Node.js 20.9 或更新版本（当前开发环境为 25.4）。
 
 ## 开始开发
 
 ```sh
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-打开 http://localhost:3000。开发前先阅读 `AGENTS.md`，并随项目进度更新它。
+`npm install` 会通过 `prepare` 注册提交检查钩子。`.env.local` 留空模板也能启动；要启用吱吱的模型回复，填入 `DEEPSEEK_API_KEY`。未设置 `SENTIA_BAR_KEY` 时，吧台密钥自动生成在 `.sentia/bar-key`。
+
+打开 http://localhost:3000；顾客入口为 http://localhost:3000/table/01，吧台为 http://localhost:3000/bar。开发前先阅读 `AGENTS.md`，并随项目进度更新它。
+
+`.env.local` 与 `.sentia/` 已被 `.gitignore` 排除，不要提交密钥或本地订单数据。
 
 ## 检查与提交
 

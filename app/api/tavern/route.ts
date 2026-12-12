@@ -54,6 +54,13 @@ import {
   staffToken,
   type Tavern,
 } from "@/lib/tavern/store";
+import {
+  answerTableShare,
+  cancelTableShareRequest,
+  startTableShare,
+  tableShareSizes,
+  tableShareView,
+} from "@/lib/tavern/table-share";
 
 const staffCookie = "sentia_staff";
 const noCache = { "Cache-Control": "no-store" };
@@ -293,6 +300,8 @@ export async function GET(request: NextRequest) {
       return respond({ username: account?.username ?? null });
     if (!account || !matchesAccount(request, account.username))
       return signInRequired();
+    if (kind === "table-share")
+      return respond(tableShareView(data, account.id, Date.now()));
     return respond(
       kind === "profile"
         ? interestProfile(data, account.id)
@@ -603,6 +612,41 @@ export async function POST(request: NextRequest) {
       return signInRequired();
     const customer = account.id;
     if (action === "order") return respond(placeOrder(input, customer));
+    if (action === "start-table-share") {
+      const mode = oneOf(input.mode, ["real", "simulated"] as const);
+      const size = tableShareSizes.find((value) => value === input.size);
+      if (!size) invalid("请选择三人或四人拼桌。");
+      const table = oneOf(input.table, tables);
+      const nickname =
+        short(input.nickname ?? "", 16) ||
+        `桌友 ${randomBytes(2).toString("hex").toUpperCase()}`;
+      if (/[\r\n]/u.test(nickname)) invalid("拼桌昵称请写在一行内。");
+      return respond(
+        editTavern((data) =>
+          startTableShare(
+            data,
+            { customer, nickname, size, table, requestedAt: Date.now() },
+            mode === "simulated",
+            randomUUID(),
+          ),
+        ),
+      );
+    }
+    if (action === "answer-table-share") {
+      const id = short(input.id, 36);
+      const answer = oneOf(input.answer, ["accept", "decline"] as const);
+      return respond(
+        editTavern((data) =>
+          answerTableShare(data, customer, id, answer === "accept", Date.now()),
+        ),
+      );
+    }
+    if (action === "cancel-table-share")
+      return respond(
+        editTavern((data) =>
+          cancelTableShareRequest(data, customer, Date.now()),
+        ),
+      );
     if (action === "forget-interest") {
       const interest = short(input.interest, interestLength);
       return respond(

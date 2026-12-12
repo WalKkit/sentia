@@ -175,6 +175,7 @@
   padding-top: 6px;
 }
 .tv-guest .tv-nav {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   border: 0;
@@ -793,6 +794,51 @@
 }
 .tv-journal-tabs {
   margin-block: 12px;
+}
+.tv-table-share {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  width: min(100%, 690px);
+  margin-inline: auto;
+}
+.tv-share-form,
+.tv-share-fields,
+.tv-share-guests {
+  display: grid;
+  width: 100%;
+  gap: 12px;
+}
+.tv-share-fields {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+.tv-share-fields :is(input, select) {
+  width: 100%;
+}
+.tv-share-guests {
+  list-style: none;
+}
+.tv-share-guests .tv-order {
+  margin: 0;
+}
+.tv-share-guests .tv-order-heading {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.tv-share-interests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tv-share-interests li {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--tv-border);
+  border-radius: 999px;
+  padding: 3px 8px;
+  color: var(--tv-text);
+  font-size: 0.83rem;
 }
 .tv-order {
   border: 1px solid var(--tv-border);
@@ -2030,7 +2076,7 @@
   display: none;
 }
 
-@media (width < 730px) {
+@media (width < 880px) {
   .tv-guest {
     --tv-header-height: 64px;
     --tv-nav-height: calc(59px + env(safe-area-inset-bottom));

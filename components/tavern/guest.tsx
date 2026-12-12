@@ -12,6 +12,7 @@ import {
   Minus,
   Plus,
   ShoppingBag,
+  UsersRound,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -28,9 +29,10 @@ import { TavernChat } from "./chat";
 import { GuestEntry } from "./guest-entry";
 import { DrinkJournal } from "./journal";
 import { DiyStudio } from "./studio";
+import { TableShare } from "./table-share";
 import { DrinkImage, TavernHeader } from "./ui";
 
-type Tab = "menu" | "recommend" | "diy" | "journal";
+type Tab = "menu" | "recommend" | "diy" | "journal" | "table-share";
 type CartLine = {
   kind: "menu" | "custom";
   id: string;
@@ -43,6 +45,7 @@ type CartLine = {
 const tabs = [
   { id: "menu", label: "Menu", hint: "酒单", icon: Martini },
   { id: "recommend", label: "Talking", hint: "和森下聊", icon: MessagesSquare },
+  { id: "table-share", label: "拼桌", hint: "拼桌", icon: UsersRound },
   { id: "diy", label: "DIY", hint: "自调一杯", icon: GlassWater },
   { id: "journal", label: "My Drink", hint: "我的记录", icon: BookOpen },
 ] as const;
@@ -341,13 +344,13 @@ function TavernVisit({
               <button
                 type="button"
                 key={id}
-                aria-label={`${label} · ${hint}`}
+                aria-label={label === hint ? hint : `${label} · ${hint}`}
                 title={hint}
                 aria-current={tab === id ? "page" : undefined}
                 onClick={() => navigate(id)}
               >
                 <Icon size={20} aria-hidden="true" />
-                <span lang="en">{label}</span>
+                <span lang={label === hint ? undefined : "en"}>{label}</span>
               </button>
             ))}
           </nav>
@@ -587,6 +590,13 @@ function TavernVisit({
                 save={save}
                 onMenu={() => navigate("menu")}
                 onDiy={() => navigate("diy")}
+              />
+            )}
+            {tab === "table-share" && (
+              <TableShare
+                username={username}
+                table={table}
+                onInterests={() => navigate("recommend")}
               />
             )}
           </>

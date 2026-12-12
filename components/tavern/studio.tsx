@@ -64,6 +64,7 @@ function additionTip(item: Omit<DiyMaterial, "referenceCost">) {
 }
 
 export function DiyStudio({
+  username,
   options,
   add,
   cartIds,
@@ -72,6 +73,7 @@ export function DiyStudio({
   showDock,
   openCart,
 }: {
+  username: string;
   options: BuildOptions;
   add: (item: QuotedDrink, name: string) => void;
   cartIds: string[];
@@ -233,11 +235,11 @@ export function DiyStudio({
     setError(undefined);
     if (suggest) speak("交给我，马上给你调好这杯。");
     try {
-      const response = await tavernApi<QuotedDrink>("", {
-        action: "quote",
-        build,
-        amounts: suggest ? undefined : amounts,
-      });
+      const response = await tavernApi<QuotedDrink>(
+        "",
+        { action: "quote", build, amounts: suggest ? undefined : amounts },
+        username,
+      );
       if (current !== request.current) return;
       if (suggest && response.custom.lines) setAmounts(response.custom.lines);
       setQuote(response);

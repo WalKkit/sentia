@@ -39,19 +39,33 @@ export type QuotedDrink = {
   extras?: { label: string; cost: number }[];
 };
 
+export class TavernRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 export async function tavernApi<T>(
   query = "",
   action?: Record<string, unknown>,
+  username?: string,
 ): Promise<T> {
-  const response = await fetch(
-    `/api/tavern${query}`,
-    action && {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(action),
-    },
-  );
+  const headers = new Headers();
+  if (username) headers.set("X-Sentia-Account", username);
+  if (action) headers.set("Content-Type", "application/json");
+  const response = await fetch(`/api/tavern${query}`, {
+    headers,
+    method: action ? "POST" : "GET",
+    body: action ? JSON.stringify(action) : undefined,
+  });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.message || "请求失败，请重试。");
+  if (!response.ok)
+    throw new TavernRequestError(
+      data.message || "请求失败，请重试。",
+      response.status,
+    );
   return data as T;
 }

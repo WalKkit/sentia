@@ -7,6 +7,7 @@ import {
   quoteBuild,
   replaceScreenshotMenu,
 } from "../../lib/tavern/catalog";
+import { isAdultBirthDate } from "../../lib/tavern/customer-profile";
 import {
   guestOrders,
   localPreference,
@@ -16,6 +17,14 @@ import {
 } from "../../lib/tavern/orders";
 
 const time = "2026-12-11T17:30:00.000Z";
+
+test("注册年龄按上海时间计算，并拒绝无效出生日期", () => {
+  const now = new Date(time);
+  assert.equal(isAdultBirthDate("2008-12-12", now), true);
+  assert.equal(isAdultBirthDate("2008-12-13", now), false);
+  assert.equal(isAdultBirthDate("2004-02-29", now), true);
+  assert.equal(isAdultBirthDate("2004-02-30", now), false);
+});
 
 function exampleOrder(): Order {
   return {

@@ -31,6 +31,20 @@ export type Draft = {
   custom: CustomDrink;
 };
 
+export type CustomerAccount = {
+  id: string;
+  username: string;
+  passwordHash: string;
+  gender: string;
+  birthDate: string;
+};
+
+type CustomerSession = {
+  customer: string;
+  tokenHash: string;
+  expiresAt: number;
+};
+
 export type Tavern = {
   menuVersion?: string;
   diyVersion?: string;
@@ -39,6 +53,8 @@ export type Tavern = {
   revision: number;
   orders: Order[];
   drafts: Draft[];
+  accounts: CustomerAccount[];
+  sessions: CustomerSession[];
 };
 
 const directory = join(process.cwd(), ".sentia");
@@ -47,6 +63,8 @@ const filename = join(directory, "tavern.json");
 export function readTavern(): Tavern {
   if (existsSync(filename)) {
     const data = JSON.parse(readFileSync(filename, "utf8")) as Tavern;
+    data.accounts ??= [];
+    data.sessions ??= [];
     const pricing = data.pricing as Pricing & { minimum?: number };
     const previousMinimum = pricing.minimum ?? 0;
     pricing.diyPrice ??=
@@ -90,6 +108,8 @@ export function readTavern(): Tavern {
     revision: 0,
     orders: [],
     drafts: [],
+    accounts: [],
+    sessions: [],
   };
 }
 

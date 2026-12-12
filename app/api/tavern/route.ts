@@ -19,6 +19,17 @@ import {
   tables,
 } from "@/lib/tavern/catalog";
 import { chatOptions } from "@/lib/tavern/chat";
+import {
+  customerCookie,
+  customerSessionSeconds,
+  endCustomerSession,
+  getCustomer,
+  startCustomerSession,
+} from "@/lib/tavern/customer-auth";
+import {
+  customerGenders,
+  isAdultBirthDate,
+} from "@/lib/tavern/customer-profile";
 import { DiyError, drinkNameLimit } from "@/lib/tavern/diy";
 import type { RecipeAmount } from "@/lib/tavern/materials";
 import {
@@ -36,7 +47,6 @@ import {
   type Tavern,
 } from "@/lib/tavern/store";
 
-const guestCookie = "sentia_guest";
 const staffCookie = "sentia_staff";
 const noCache = { "Cache-Control": "no-store" };
 const uuid =
@@ -87,6 +97,15 @@ function oneOf<T extends string>(value: unknown, choices: readonly T[]): T {
 
 function respond(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: noCache });
+}
+
+function signInRequired() {
+  return respond({ message: "请先登录酒馆账号。" }, 401);
+}
+
+function matchesAccount(request: NextRequest, username: string) {
+  const expected = request.headers.get("x-sentia-account");
+  return !expected || expected === username;
 }
 
 function fail(error: unknown) {
@@ -228,17 +247,18 @@ export async function GET(request: NextRequest) {
         tableOrigin: tableOrigin(request),
       });
     }
-    const known = request.cookies.get(guestCookie)?.value;
-    if (known && uuid.test(known))
-      return respond(guestView(readTavern(), known));
-    const customer = randomUUID();
-    return session(
-      request,
-      respond(guestView(readTavern(), customer)),
-      guestCookie,
-      customer,
-      365 * 86400,
-    );
+    const token = request.cookies.get(customerCookie)?.value;
+    if (!token)
+      return kind === "customer"
+        ? respond({ username: null })
+        : signInRequired();
+    const data = readTavern();
+    const account = getCustomer(data, token);
+    if (kind === "customer")
+      return respond({ username: account?.username ?? null });
+    return account && matchesAccount(request, account.username)
+      ? respond(guestView(data, account.id))
+      : signInRequired();
   } catch (error) {
     return fail(error);
   }
@@ -453,6 +473,56 @@ export async function POST(request: NextRequest) {
   try {
     const input = obj(await readInput(request));
     const action = short(input.action, 25);
+    const token = request.cookies.get(customerCookie)?.value;
+    if (action === "customer-logout") {
+      if (token && request.headers.has("x-sentia-account")) {
+        const account = getCustomer(readTavern(), token);
+        if (account && !matchesAccount(request, account.username))
+          return signInRequired();
+      }
+      endCustomerSession(token);
+      return session(request, respond({ ok: true }), customerCookie, "", 0);
+    }
+    if (action === "customer-login" || action === "customer-register") {
+      const username = short(input.username, 24).toLowerCase();
+      if (!/^[a-z0-9_]{3,24}$/.test(username))
+        invalid("用户名须为 3 到 24 位英文字母、数字或下划线。");
+      if (
+        typeof input.password !== "string" ||
+        !input.password.length ||
+        input.password.length > 128
+      )
+        invalid("请输入密码，最多 128 个字符。");
+      if (input.adult !== true) invalid("请确认你已满 18 岁。");
+      let registration: { gender: string; birthDate: string } | undefined;
+      if (action === "customer-register") {
+        if (input.password.length < 8) invalid("注册密码至少需要 8 个字符。");
+        const gender = oneOf(input.gender, customerGenders);
+        const birthDate = short(input.birthDate, 10);
+        if (!isAdultBirthDate(birthDate))
+          invalid("请填写有效的出生日期，年满 18 岁才能注册。");
+        registration = { gender, birthDate };
+      }
+      const result = await startCustomerSession(
+        username,
+        input.password,
+        registration,
+        token,
+      );
+      if (result.status === "limited")
+        return respond({ message: "尝试次数过多，请稍后再试。" }, 429);
+      if (result.status === "taken")
+        return respond({ message: "这个用户名已被使用。" }, 409);
+      if (result.status === "invalid")
+        return respond({ message: "用户名或密码不正确。" }, 401);
+      return session(
+        request,
+        respond({ username }),
+        customerCookie,
+        result.token,
+        customerSessionSeconds,
+      );
+    }
     if (action === "login") {
       if (!checkStaffKey(short(input.key, 256)))
         return respond({ message: "吧台密钥不正确。" }, 401);
@@ -481,9 +551,10 @@ export async function POST(request: NextRequest) {
         return session(request, respond({ ok: true }), staffCookie, "", 0);
       return respond(updateBar(action, input));
     }
-    const customer = request.cookies.get(guestCookie)?.value;
-    if (!customer || !uuid.test(customer))
-      return respond({ message: "请刷新页面后重试。" }, 401);
+    const account = token ? getCustomer(readTavern(), token) : undefined;
+    if (!account || !matchesAccount(request, account.username))
+      return signInRequired();
+    const customer = account.id;
     if (action === "order") return respond(placeOrder(input, customer));
     if (action === "recommend" || action === "chat") {
       const { menu, orders } = readTavern();

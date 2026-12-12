@@ -30,9 +30,15 @@
 
 ## ORDER · 扫码与顾客点单
 
-- **已接入。** `/table/01` 至 `/table/06` 从桌码带入桌号，`/` 和 `/library` 也进入顾客页面。顾客确认成年后点单。加杯有成功反馈和已选数量，同款 450 毫秒内连点只记一次。手机底部显示杯数、金额和「查看点单」。
-- **入口** · [桌号页](app/table/%5Btable%5D/page.tsx)、[首页](app/page.tsx)、[酒库兼容入口](app/library/page.tsx)、[成年确认](lib/mixology/adult-confirmation.ts)。购物车和提交状态见 [GuestTavern](components/tavern/guest.tsx)。
+- **已接入。** `/table/01` 至 `/table/06` 从桌码带入桌号，`/` 和 `/library` 也进入顾客页面。顾客登录后点单。加杯有成功反馈和已选数量，同款 450 毫秒内连点只记一次。手机底部显示杯数、金额和「查看点单」。
+- **入口** · [桌号页](app/table/%5Btable%5D/page.tsx)、[首页](app/page.tsx)、[酒库兼容入口](app/library/page.tsx)。购物车和提交状态见 [GuestTavern](components/tavern/guest.tsx)。
 - **服务端** · [酒馆 API](app/api/tavern/route.ts) 的 `order` / `placeOrder` 校验桌号、售卖状态、价格、报价和自定义酒名，使用请求 ID 处理重试。订单保存下单时的酒名、价格和配方快照。付款沿用店内流程。
+
+## AUTH · 顾客登录、注册与成年确认
+
+- **已接入。** 顾客登录或注册后进入酒单。两种入口都要求确认年满 18 岁。注册填写用户名、密码、性别与出生日期，性别可选「不便透露」。服务端按上海日期核对年龄。
+- **入口与会话** · [登录注册页面](components/tavern/guest-entry.tsx)、[顾客页面](components/tavern/guest.tsx)、[账号会话](lib/tavern/customer-auth.ts)、[注册资料校验](lib/tavern/customer-profile.ts)。[酒馆 API](app/api/tavern/route.ts) 校验顾客会话后才返回酒单或处理点单、认领、评分、饮用记录、聊天与自调报价。会话持续七天，退出时作废。
+- **本机演示。** 在 `.env.local` 配置演示密码摘要后，可用 `sentia` 登录。新账号与会话保存在本机数据目录，分别使用密码和会话摘要。顾客换浏览器但连接同一门店服务时，可登录查看账号记录。旧游客订单保留在原数据中，与新账号独立。
 
 ## BAR · 吧台、桌码与经营设置
 
@@ -41,7 +47,7 @@
 
 ## RATING · 认领、评分与口味画像
 
-- **已接入。** 点单人可分享单杯认领链接。认领人可在出品后打 1–5 分、选风味标签并写短评。顾客页在提交评分后刷新口味画像，推荐使用当前顾客的近期评分。
+- **已接入。** 点单人可分享单杯认领链接，桌友登录后认领。认领人可在出品后打 1–5 分、选风味标签并写短评。顾客页提交评分后刷新口味画像，推荐使用当前账号的近期评分。性别和出生日期仅保存在注册资料中。
 - **前端与接口** · [我的记录](components/tavern/journal.tsx)、[顾客页](components/tavern/guest.tsx) 的 `refreshTasteProfile`、[酒馆 API](app/api/tavern/route.ts) 的 `claim`、`rating` 与 `recommend`。AI 画像见 [ai.ts](lib/tavern/ai.ts) 的 `tavernPreference`，本地口味权重见 [orders.ts](lib/tavern/orders.ts) 的 `localPreference`。
 
 ## CHAT · 吱吱聊天与推荐
@@ -68,8 +74,8 @@
 
 ## DATA · 本地持久化与服务端配置
 
-- **当前使用。** [store.ts](lib/tavern/store.ts) 把订单、配置与报价保存在忽略提交的 `.sentia/tavern.json`。单个 Next.js 进程供顾客和吧台共享。顾客身份由浏览器 Cookie 区分，[transport.ts](lib/tavern/transport.ts) 是前端请求与响应类型入口。
-- [环境变量模板](.env.example) 列出模型和吧台配置。密钥用服务端的 `.env.local`，禁止提交、传给浏览器或使用 `NEXT_PUBLIC_` 前缀。吧台未配置密钥时，本地生成 `.sentia/bar-key`。需要指定桌码地址时配置 `SENTIA_TABLE_ORIGIN`。
+- **当前使用。** [store.ts](lib/tavern/store.ts) 把顾客账号、会话、订单、配置与报价保存在忽略提交的 `.sentia/tavern.json`。单个 Next.js 进程供顾客和吧台共享。顾客订单、评分与饮用记录用账号 ID 关联，浏览器使用会话 Cookie。[transport.ts](lib/tavern/transport.ts) 是前端请求与响应类型入口。
+- [环境变量模板](.env.example) 列出模型、吧台与演示账号配置。服务端密钥和演示密码摘要保存在 `.env.local`，禁止提交、传给浏览器或使用 `NEXT_PUBLIC_` 前缀。吧台未配置密钥时，本地生成 `.sentia/bar-key`。需要指定桌码地址时配置 `SENTIA_TABLE_ORIGIN`。
 - **保留集成。** [Supabase 客户端](lib/supabase)与 [会话代理](proxy.ts) 使用 Publishable Key，遵守 RLS。新增公开表时须启用 RLS 并按业务授权。酒馆业务使用上述本地存储。Supabase 连通性可用 `npm run check:supabase` 验证。
 
 ## LEGACY · 历史保留
@@ -87,9 +93,9 @@
 
 | 地址 | 运行来源 | 已核对的页面状态 |
 | --- | --- | --- |
-| [localhost:3000](http://localhost:3000/table/01) | 主工作区，`npm run start`，监听局域网 | 仍是旧生产构建，更新待重新构建并重启 |
-| [127.0.0.1:3012](http://127.0.0.1:3012/table/01) | 主工作区，`npm run dev`，Webpack | 已看到加料后即调量 |
-| [127.0.0.1:3101](http://127.0.0.1:3101/table/01) | `/private/tmp/sentia-style.EELJ95`，独立开发预览 | 已同步统一售价和完成调配流程，原地址显示 ¥38／杯，加金酒后可直接拖动用量滑杆 |
+| [localhost:3000](http://localhost:3000/table/01) | 主工作区的局域网生产入口 | 本轮未启动生产服务 |
+| [127.0.0.1:3012](http://127.0.0.1:3012/table/01) | 主工作区，`npm run dev`，Webpack | 已实测顾客登录入口及演示账号进入酒单 |
+| [127.0.0.1:3101](http://127.0.0.1:3101/table/01) | `/private/tmp/sentia-style.EELJ95`，独立开发预览 | 已同步顾客账号功能，原地址实测演示账号可登录酒单 |
 
 <a id="check"></a>
 
@@ -107,6 +113,7 @@
 - **自调即时调量与起名（2026-12-12）** · lint、类型检查和 48 项核心单测通过。内置浏览器在隔离数据中验证报价前调量、加料保留已调用量、换小杯自动缩量、滑杆限量、切页保留配比和自定义酒名提交。吧台显示「琥珀雨」、36 ml 伏特加、49 ml 饮用水和 16.9% 估算酒精度。390 × 844 视口验证底栏跳转、起名区及留空使用建议名下单。「请吱吱调配」本次验证了本地起始配比，未调用线上模型。
 - **本地启动说明（2026-12-12）** · 已核对三个端口的监听状态、启动模式和工作目录，页面状态采用同日内置浏览器实测结果。本次在 RUN 段补记启动与更新方式、端口和版本差异。
 - **自调统一售价（2026-12-12）** · lint、类型检查和 48 项核心单测通过。内置浏览器用隔离数据验证原最低价 ¥42 转为统一价，吱吱和手动完成的不同配方都能起名并各按 ¥42 下单，吧台保留各自的原料成本和历史订单售价。吧台改为 ¥45 后，顾客刷新可看到新价。旧最低价为零时使用默认 ¥38。本次吱吱调配走本地配方。
+- **顾客账号（2026-12-12）** · lint、类型检查和 49 项核心单测通过。内置浏览器用隔离数据验证登录前只展示入口、未满 18 岁的出生日期被拒、填写性别和出生日期后可注册、扫码桌号保留、吧台接单出品。评分与半杯饮用量保存后，在独立浏览器会话登录可找回记录及本地口味画像，演示账号看不到测试账号订单。接口实测拒绝未登录的酒单和点单请求。主工作区在 390 × 844 视口验证注册表单与提交按钮，3012 与 3101 均实测演示账号登录和退出。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

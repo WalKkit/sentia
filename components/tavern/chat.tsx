@@ -40,10 +40,12 @@ function ZhizhiAvatar() {
 }
 
 export function ZhizhiChat({
+  username,
   menu,
   visible,
   onDrink,
 }: {
+  username: string;
   menu: MenuItem[];
   visible: boolean;
   onDrink: (drink: MenuItem) => void;
@@ -76,12 +78,16 @@ export function ZhizhiChat({
     setPetCue({ clip: "look" });
     setPending(true);
     try {
-      const result = await tavernApi<ChatReply>("", {
-        action: "chat",
-        guided,
-        choices: answers,
-        turns: next.slice(-8).map(({ role, text }) => ({ role, text })),
-      });
+      const result = await tavernApi<ChatReply>(
+        "",
+        {
+          action: "chat",
+          guided,
+          choices: answers,
+          turns: next.slice(-8).map(({ role, text }) => ({ role, text })),
+        },
+        username,
+      );
       setTurns([
         ...next,
         {

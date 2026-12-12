@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardList,
   GlassWater,
+  LogOut,
   Martini,
   MessagesSquare,
   Minus,
@@ -16,18 +17,16 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  hasAdultConfirmation,
-  rememberAdultConfirmation,
-} from "@/lib/mixology/adult-confirmation";
 import { categories, type MenuItem, money, tables } from "@/lib/tavern/catalog";
 import type { Preference } from "@/lib/tavern/orders";
 import {
   type GuestView,
   type QuotedDrink,
+  TavernRequestError,
   tavernApi,
 } from "@/lib/tavern/transport";
 import { ZhizhiChat } from "./chat";
+import { GuestEntry } from "./guest-entry";
 import { DrinkJournal } from "./journal";
 import { DiyStudio } from "./studio";
 import { DrinkImage, TavernHeader } from "./ui";
@@ -61,9 +60,71 @@ function requestKey() {
 }
 
 export function GuestTavern({ table: scannedTable }: { table?: string }) {
+  const [username, setUsername] = useState<string | null>();
+  const [checkFailed, setCheckFailed] = useState(false);
+  const checkRequest = useRef(0);
+  const updateAccount = useCallback((account: string | null) => {
+    ++checkRequest.current;
+    setUsername(account);
+  }, []);
+  const checkAccount = useCallback(async () => {
+    const request = ++checkRequest.current;
+    setCheckFailed(false);
+    try {
+      const account = await tavernApi<{ username: string | null }>(
+        "?view=customer",
+      );
+      if (request === checkRequest.current) setUsername(account.username);
+    } catch {
+      if (request === checkRequest.current) setCheckFailed(true);
+    }
+  }, []);
+  const recoverAccount = useCallback(() => {
+    updateAccount(null);
+    void checkAccount();
+  }, [updateAccount, checkAccount]);
+  useEffect(() => {
+    void checkAccount();
+    const refresh = () => void checkAccount();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [checkAccount]);
+
+  if (!username) {
+    return (
+      <GuestEntry
+        table={scannedTable}
+        checking={username === undefined && !checkFailed}
+        checkFailed={username === undefined && checkFailed}
+        retry={() => void checkAccount()}
+        signedIn={updateAccount}
+      />
+    );
+  }
+  return (
+    <TavernVisit
+      key={username}
+      table={scannedTable}
+      username={username}
+      onSignOut={updateAccount}
+      onSessionLost={recoverAccount}
+    />
+  );
+}
+
+function TavernVisit({
+  table: scannedTable,
+  username,
+  onSignOut,
+  onSessionLost,
+}: {
+  table?: string;
+  username: string;
+  onSignOut: (username: null) => void;
+  onSessionLost: () => void;
+}) {
   const [table, setTable] = useState(scannedTable);
   const [tab, setTab] = useState<Tab>("menu");
-  const [adult, setAdult] = useState(false);
   const [data, setData] = useState<GuestView>();
   const [loadFailed, setLoadFailed] = useState(false);
   const [submittedQuotes, setSubmittedQuotes] = useState<string[]>([]);
@@ -94,16 +155,23 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
   const dataRequest = useRef(0);
 
   useEffect(() => {
-    if (hasAdultConfirmation()) setAdult(true);
     const code = new URLSearchParams(window.location.search).get("claim");
     if (code && /^[0-9a-f]{32}$/.test(code)) setClaim(code);
   }, []);
 
   const reload = useCallback(async () => {
     const request = ++dataRequest.current;
-    const latest = await tavernApi<GuestView>();
-    if (request === dataRequest.current) setData(latest);
-  }, []);
+    try {
+      const latest = await tavernApi<GuestView>("", undefined, username);
+      if (request === dataRequest.current) setData(latest);
+    } catch (failure) {
+      if (failure instanceof TavernRequestError && failure.status === 401) {
+        onSessionLost();
+        return;
+      }
+      throw failure;
+    }
+  }, [onSessionLost, username]);
 
   const loadMenu = useCallback(() => {
     setLoadFailed(false);
@@ -132,19 +200,33 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
   const refreshTasteProfile = useCallback(async () => {
     const current = ++recommendation.current;
     try {
-      const result = await tavernApi<Preference>("", {
-        action: "recommend",
-      });
+      const result = await tavernApi<Preference>(
+        "",
+        { action: "recommend" },
+        username,
+      );
       if (recommendation.current === current) setPreference(result);
     } catch (failure) {
       if (recommendation.current === current)
         setError((failure as Error).message);
     }
-  }, []);
+  }, [username]);
 
   useEffect(() => {
-    if (hasData && adult) void refreshTasteProfile();
-  }, [hasData, adult, refreshTasteProfile]);
+    if (hasData) void refreshTasteProfile();
+  }, [hasData, refreshTasteProfile]);
+
+  async function signOut() {
+    setBusy(true);
+    setError("");
+    try {
+      await tavernApi("", { action: "customer-logout" }, username);
+      onSignOut(null);
+    } catch (failure) {
+      setError((failure as Error).message);
+      setBusy(false);
+    }
+  }
 
   function navigate(next: Tab) {
     setTab(next);
@@ -170,17 +252,16 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
   }
 
   async function sendOrder() {
-    if (!table || !cart.length || busy || !adult) return;
+    if (!table || !cart.length || busy) return;
     setBusy(true);
     setError("");
     submission.current ??= requestKey();
     try {
-      await tavernApi("", {
-        action: "order",
-        table,
-        requestId: submission.current,
-        lines: cart,
-      });
+      await tavernApi(
+        "",
+        { action: "order", table, requestId: submission.current, lines: cart },
+        username,
+      );
       submission.current = undefined;
       setSubmittedQuotes(
         cart.filter((line) => line.kind === "custom").map((line) => line.id),
@@ -201,7 +282,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
 
   async function save(action: Record<string, unknown>) {
     ++dataRequest.current;
-    const result = await tavernApi<GuestView>("", action);
+    const result = await tavernApi<GuestView>("", action, username);
     ++dataRequest.current;
     setData(result);
     if (action.action === "rating") void refreshTasteProfile();
@@ -320,9 +401,19 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             {count}
           </b>
         </button>
+        <button
+          className="tv-outline tv-sign-out"
+          type="button"
+          title={`退出 ${username}`}
+          aria-label="退出登录"
+          disabled={busy}
+          onClick={() => void signOut()}
+        >
+          <LogOut size={17} /> <span>退出</span>
+        </button>
       </TavernHeader>
       <main className="tv-main">
-        {(tab === "menu" || !adult) && (
+        {tab === "menu" && (
           <section className="tv-hero">
             <Image
               className="tv-hero-image"
@@ -335,7 +426,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             <div className="tv-hero-copy">
               <h1>酒馆酒单</h1>
               <p lang="en">Cocktail Menu</p>
-              {adult && data && (
+              {data && (
                 <button
                   type="button"
                   className="tv-outline"
@@ -347,25 +438,12 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             </div>
           </section>
         )}
-        {!adult && (
-          <section className="tv-gate tv-panel">
-            <div>
-              <h2>确认已满 18 岁</h2>
-              <p>确认后即可查看酒单和点单。</p>
-            </div>
-            <button
-              className="tv-primary"
-              type="button"
-              onClick={() => {
-                rememberAdultConfirmation();
-                setAdult(true);
-              }}
-            >
-              我已满 18 岁 <ArrowRight size={17} />
-            </button>
-          </section>
+        {!cartOpen && error && (
+          <p className="tv-error" role="alert">
+            {error}
+          </p>
         )}
-        {adult && !data && (
+        {!data && (
           <section className="tv-panel tv-menu-status">
             {loadFailed ? (
               <>
@@ -379,7 +457,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             )}
           </section>
         )}
-        {adult && data && (
+        {data && (
           <>
             {claim && (
               <div className="tv-notice">
@@ -393,11 +471,6 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
                   认领这杯
                 </button>
               </div>
-            )}
-            {!cartOpen && error && (
-              <p className="tv-error" role="alert">
-                {error}
-              </p>
             )}
             {notice && <output className="tv-notice">{notice}</output>}
             {tab === "menu" && (
@@ -504,6 +577,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             {data && (
               <div hidden={tab !== "recommend"}>
                 <ZhizhiChat
+                  username={username}
                   menu={menu}
                   visible={tab === "recommend"}
                   onDrink={setDetail}
@@ -512,6 +586,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             )}
             <div hidden={tab !== "diy"}>
               <DiyStudio
+                username={username}
                 key={table ?? "unseated"}
                 submittedQuotes={submittedQuotes}
                 visible={tab === "diy"}
@@ -539,7 +614,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
           吧台工作台 <ArrowRight size={14} />
         </Link>
       </footer>
-      {adult && tab === "menu" && count > 0 && !cartOpen && !detail && (
+      {tab === "menu" && count > 0 && !cartOpen && !detail && (
         <div className="tv-action-dock">
           <div>
             <strong>
@@ -640,9 +715,7 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
                 {error}
               </p>
             )}
-            {!adult ? (
-              <p>请先完成成年确认。</p>
-            ) : !cart.length ? (
+            {!cart.length ? (
               <p>还没有选酒。</p>
             ) : (
               <>

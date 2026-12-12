@@ -36,7 +36,7 @@ export function GuestEntry({
         action: register ? "customer-register" : "customer-login",
         username: data.get("username"),
         password: data.get("password"),
-        adult: data.has("adult"),
+        adult: data.has("terms"),
         ...(register && {
           gender: data.get("gender"),
           birthDate: data.get("birthDate"),
@@ -173,10 +173,25 @@ export function GuestEntry({
                       </label>
                     </div>
                   )}
-                  <label className="tv-entry-adult">
-                    <input name="adult" type="checkbox" required />
-                    我确认已满 18 岁
-                  </label>
+                  <fieldset className="tv-entry-terms">
+                    <legend>酒馆条款</legend>
+                    <ol id="guest-entry-terms">
+                      <li>
+                        本酒馆仅向年满 18
+                        周岁的顾客提供酒精饮品。吧台核实年龄时，请出示有效证件。
+                      </li>
+                      <li>请适量饮酒。饮酒后请勿驾驶。</li>
+                    </ol>
+                    <label className="tv-entry-accept">
+                      <input
+                        name="terms"
+                        type="checkbox"
+                        aria-describedby="guest-entry-terms"
+                        required
+                      />
+                      我已阅读并确认上述条款
+                    </label>
+                  </fieldset>
                   {error && (
                     <p className="tv-error" role="alert">
                       {error}

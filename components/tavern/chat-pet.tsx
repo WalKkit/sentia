@@ -109,7 +109,7 @@ export function TavernPet({
 
   return (
     <button
-      aria-label="点点森下"
+      aria-label="点点森夏"
       className="tv-chat-pet"
       type="button"
       onClick={onPet}
@@ -117,7 +117,7 @@ export function TavernPet({
       <canvas ref={canvasRef} width={frameWidth} height={frameHeight} />
       {!compact && (
         <span>
-          <Heart size={13} aria-hidden="true" /> 点点森下
+          <Heart size={13} aria-hidden="true" /> 点点森夏
         </span>
       )}
     </button>

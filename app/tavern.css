@@ -175,7 +175,6 @@
   padding-top: 6px;
 }
 .tv-guest .tv-nav {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 0;
   padding: 0;
   border: 0;
@@ -512,13 +511,34 @@
   grid-template-columns: minmax(95px, 0.7fr) minmax(142px, 1fr);
   gap: 10px;
 }
-.tv-entry-form .tv-entry-adult,
+.tv-entry-terms {
+  display: grid;
+  min-width: 0;
+  gap: 9px;
+  padding: 9px 12px 11px;
+  border: 1px solid var(--tv-border);
+  border-radius: 9px;
+}
+.tv-entry-terms legend {
+  padding-inline: 4px;
+  font-size: 0.87rem;
+}
+.tv-entry-terms ol {
+  padding-inline-start: 1.2em;
+  color: var(--tv-muted);
+  font-size: 0.8rem;
+  list-style: decimal;
+}
+.tv-entry-terms li + li {
+  margin-top: 4px;
+}
+.tv-entry-form .tv-entry-accept,
 .tv-entry-switch {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.tv-entry-adult input {
+.tv-entry-accept input {
   accent-color: var(--tv-accent);
 }
 .tv-entry-switch button {
@@ -794,51 +814,6 @@
 }
 .tv-journal-tabs {
   margin-block: 12px;
-}
-.tv-table-share {
-  display: grid;
-  justify-items: start;
-  gap: 14px;
-  width: min(100%, 690px);
-  margin-inline: auto;
-}
-.tv-share-form,
-.tv-share-fields,
-.tv-share-guests {
-  display: grid;
-  width: 100%;
-  gap: 12px;
-}
-.tv-share-fields {
-  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-}
-.tv-share-fields :is(input, select) {
-  width: 100%;
-}
-.tv-share-guests {
-  list-style: none;
-}
-.tv-share-guests .tv-order {
-  margin: 0;
-}
-.tv-share-guests .tv-order-heading {
-  justify-content: space-between;
-  margin-bottom: 8px;
-}
-.tv-share-interests {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-.tv-share-interests li {
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  border: 1px solid var(--tv-border);
-  border-radius: 999px;
-  padding: 3px 8px;
-  color: var(--tv-text);
-  font-size: 0.83rem;
 }
 .tv-order {
   border: 1px solid var(--tv-border);
@@ -2076,7 +2051,7 @@
   display: none;
 }
 
-@media (width < 880px) {
+@media (width < 730px) {
   .tv-guest {
     --tv-header-height: 64px;
     --tv-nav-height: calc(59px + env(safe-area-inset-bottom));

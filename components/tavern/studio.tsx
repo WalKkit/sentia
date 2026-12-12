@@ -318,7 +318,7 @@ export function DiyStudio({
               />
             )}
             <div className="tv-diy-speech">
-              <strong>森下</strong>
+              <strong>森夏</strong>
               <p aria-live="polite">{tip}</p>
             </div>
           </div>
@@ -552,7 +552,7 @@ export function DiyStudio({
                 onClick={() => void finish(true)}
               >
                 <Sparkles size={16} />
-                {pending === "suggest" ? "森下正在调配…" : "请森下调配"}
+                {pending === "suggest" ? "森夏正在调配…" : "请森夏调配"}
               </button>
               <button
                 type="button"
@@ -570,9 +570,9 @@ export function DiyStudio({
               <h2>调配完成</h2>
               <p className="tv-caption">
                 {review.source === "ai"
-                  ? "森下调配"
+                  ? "森夏调配"
                   : review.source === "local"
-                    ? "森下的本地配方"
+                    ? "森夏的本地配方"
                     : "你的自调配方"}
               </p>
               <div className="tv-field tv-diy-name" ref={nameStep}>
@@ -616,7 +616,7 @@ export function DiyStudio({
                 <div className="tv-diy-review">
                   <strong>
                     {review.score}
-                    <small> / 100 · 森下风味预测</small>
+                    <small> / 100 · 森夏风味预测</small>
                   </strong>
                   <p>{review.comment}</p>
                 </div>

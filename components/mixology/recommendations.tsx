@@ -10,7 +10,7 @@ export function Recommendations({
 }) {
   return (
     <section className="recommendation-batch">
-      <p className="batch-caption">森下为你推荐这三款</p>
+      <p className="batch-caption">森夏为你推荐这三款</p>
       <div className="drink-list">
         {batch.items.map((item) => {
           const drink = findDrink(item.drinkId);

@@ -193,7 +193,7 @@ export function localPreference(
     .slice(0, 2)
     .map(([tag]) => tag);
   const profile = !tastings.length
-    ? "给喝过的酒打个分，森下就能开始认识你的口味。"
+    ? "给喝过的酒打个分，森夏就能开始认识你的口味。"
     : [
         ...(likes.length ? [`偏好${likes.join("、")}`] : []),
         ...(dislikes.length ? [`减少推荐${dislikes.join("、")}风味`] : []),

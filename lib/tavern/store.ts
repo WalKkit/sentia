@@ -18,7 +18,6 @@ import {
 } from "./catalog";
 import { diyVersion, initialDiyMaterials } from "./materials";
 import type { CustomDrink, DiyCreation, Order } from "./orders";
-import type { TableShareMatch, TableShareRequest } from "./table-share";
 
 export type Draft = {
   id: string;
@@ -56,8 +55,6 @@ export type Tavern = {
   drafts: Draft[];
   creations: (DiyCreation & { customer: string })[];
   interests: { customer: string; text: string }[];
-  tableShareRequests: TableShareRequest[];
-  tableShareMatches: TableShareMatch[];
   accounts: CustomerAccount[];
   sessions: CustomerSession[];
 };
@@ -72,8 +69,6 @@ export function readTavern(): Tavern {
     data.sessions ??= [];
     data.creations ??= [];
     data.interests ??= [];
-    data.tableShareRequests ??= [];
-    data.tableShareMatches ??= [];
     const pricing = data.pricing as Pricing & { minimum?: number };
     const previousMinimum = pricing.minimum ?? 0;
     pricing.diyPrice ??=
@@ -119,8 +114,6 @@ export function readTavern(): Tavern {
     drafts: [],
     creations: [],
     interests: [],
-    tableShareRequests: [],
-    tableShareMatches: [],
     accounts: [],
     sessions: [],
   };

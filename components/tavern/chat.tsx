@@ -146,9 +146,9 @@ export function TavernChat({
         <Beer />
         <CupSoda />
       </aside>
-      <section className="tv-panel tv-chat" aria-label="和森下聊天">
+      <section className="tv-panel tv-chat" aria-label="和森夏聊天">
         <div className="tv-chat-head">
-          <h1>森下</h1>
+          <h1>森夏</h1>
           <button
             className="tv-chip tv-chat-profile-toggle"
             type="button"
@@ -235,7 +235,7 @@ export function TavernChat({
             </div>
           ))}
           {pending && (
-            <output className="tv-chat-pending">森下正在回复…</output>
+            <output className="tv-chat-pending">森夏正在回复…</output>
           )}
         </div>
 
@@ -272,12 +272,12 @@ export function TavernChat({
             }}
           >
             <textarea
-              aria-label="想对森下说的话"
+              aria-label="想对森夏说的话"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               maxLength={360}
               rows={1}
-              placeholder="想对森下说点什么？"
+              placeholder="想对森夏说点什么？"
               ref={inputRef}
               onKeyDown={(event) => {
                 if (
@@ -294,7 +294,7 @@ export function TavernChat({
               type="submit"
               className="tv-primary"
               disabled={!input.trim() || pending}
-              aria-label="发送给森下"
+              aria-label="发送给森夏"
             >
               <Send size={17} />
               <span>发送</span>

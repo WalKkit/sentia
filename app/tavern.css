@@ -1708,13 +1708,17 @@
   font-size: 0.8rem;
   margin-bottom: 10px;
 }
-.tv-diy-quote-actions {
+.tv-diy-heading > strong {
+  color: var(--tv-accent);
+  white-space: nowrap;
+}
+.tv-diy-finish-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 12px;
 }
-.tv-diy-quote-actions button {
+.tv-diy-finish-actions button {
   flex: 1 0 auto;
 }
 .tv-diy-result > .tv-primary {
@@ -1726,18 +1730,6 @@
   padding-top: 16px;
   margin-top: 18px;
 }
-.tv-diy-result-title,
-.tv-diy-cost dl > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.tv-diy-result-title strong {
-  color: var(--tv-accent);
-  font-size: 1.4rem;
-  white-space: nowrap;
-}
 .tv-diy-name {
   margin-block: 14px;
   scroll-margin-block: calc(var(--tv-header-height, 0px) + 16px) 135px;
@@ -1748,10 +1740,6 @@
 }
 .tv .tv-diy-name input {
   font-size: 1rem;
-}
-.tv-diy-cost dd {
-  white-space: nowrap;
-  color: var(--tv-accent);
 }
 .tv-diy-review {
   padding: 12px;
@@ -1780,21 +1768,6 @@
 .tv .tv-diy p.tv-diy-warning {
   color: #e9c68f;
   margin-top: 9px;
-}
-.tv-diy-cost {
-  margin-block: 15px;
-  border-top: 1px solid var(--tv-border);
-  padding-top: 12px;
-  font-size: 0.82rem;
-}
-.tv-diy-cost summary {
-  cursor: pointer;
-}
-.tv-diy-cost dl {
-  margin-top: 8px;
-}
-.tv-diy-cost dl > div {
-  padding: 4px 0;
 }
 .tv-material-admin > h2 {
   margin-top: 16px;

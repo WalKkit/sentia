@@ -53,13 +53,13 @@ function exampleOrder(): Order {
   };
 }
 
-test("DIY 报价用原料成本和定价规则，拒绝售罄或放不下的配方", () => {
+test("旧版 DIY 配方沿用统一售价，拒绝售罄或放不下的组合", () => {
   const quote = quoteBuild(defaultBuild, initialPricing);
   assert.equal(quote.cost, 1600);
-  assert.equal(quote.price, 4800);
+  assert.equal(quote.price, initialPricing.diyPrice);
   assert.equal(quote.alcoholMl, 16);
   assert.equal(
-    quoteBuild(defaultBuild, { ...initialPricing, minimum: 6200 }).price,
+    quoteBuild(defaultBuild, { ...initialPricing, diyPrice: 6200 }).price,
     6200,
   );
   assert.throws(

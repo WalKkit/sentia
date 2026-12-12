@@ -397,7 +397,7 @@ export function BarTavern() {
                     初始售价、原料成本和酒精量是本地演示数据，请按店内实际配方与进货价调整。
                   </p>
                   <details open>
-                    <summary>DIY 定价规则</summary>
+                    <summary>自调一杯售价</summary>
                     <form
                       className="tv-setting-row"
                       onSubmit={(event) => {
@@ -406,37 +406,24 @@ export function BarTavern() {
                         void perform(
                           {
                             action: "pricing",
-                            markup: Number(fields.get("markup")),
-                            minimum: Math.round(
-                              Number(fields.get("minimum")) * 100,
+                            diyPrice: Math.round(
+                              Number(fields.get("diyPrice")) * 100,
                             ),
                           },
-                          "已更新定价规则。",
+                          "已更新自调一杯售价。",
                         );
                       }}
                     >
                       <label className="tv-field">
-                        原料成本倍率
+                        统一售价（元／杯）
                         <input
                           required
-                          name="markup"
-                          type="number"
-                          min="1"
-                          max="10"
-                          step="0.1"
-                          defaultValue={data.pricing.markup}
-                        />
-                      </label>
-                      <label className="tv-field">
-                        最低售价（元）
-                        <input
-                          required
-                          name="minimum"
+                          name="diyPrice"
                           type="number"
                           min="0"
                           max="1000"
                           step="0.01"
-                          defaultValue={data.pricing.minimum / 100}
+                          defaultValue={data.pricing.diyPrice / 100}
                         />
                       </label>
                       <button
@@ -444,7 +431,7 @@ export function BarTavern() {
                         className="tv-outline"
                         disabled={busy}
                       >
-                        保存规则
+                        保存售价
                       </button>
                     </form>
                   </details>

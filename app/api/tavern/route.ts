@@ -151,6 +151,7 @@ function guestView(tavern: Tavern, customer: string) {
   return {
     menu: tavern.menu.filter((item) => item.available),
     options: {
+      diyPrice: pricing.diyPrice,
       materials: pricing.materials.map(
         ({ referenceCost: _cost, ...item }) => item,
       ),
@@ -291,9 +292,11 @@ function updateBar(action: string, input: Record<string, unknown>) {
       drink.alcoholMl =
         input.alcoholMl === null ? null : numberWithin(input.alcoholMl, 0, 100);
     } else if (action === "pricing") {
-      data.pricing.markup = numberWithin(input.markup, 1, 10);
-      data.pricing.minimum = integer(input.minimum, 0, 100_000);
-      data.revision++;
+      const price = integer(input.diyPrice ?? input.minimum, 0, 100_000);
+      if (data.pricing.diyPrice !== price) {
+        data.pricing.diyPrice = price;
+        data.revision++;
+      }
     } else if (action === "ingredient") {
       const group = oneOf(input.group, ["bases", "mixers"]);
       const ingredient = data.pricing[group].find(
@@ -400,9 +403,10 @@ function placeOrder(input: Record<string, unknown>, customer: string) {
           !draft ||
           draft.expiresAt <= Date.now() ||
           draft.revision !== data.revision ||
+          draft.price !== data.pricing.diyPrice ||
           usedDrafts.has(draft.id)
         )
-          invalid("自调酒报价已失效，请重新生成。");
+          invalid("自调配方已失效，请在调配台重新完成后加入点单。");
         const customName =
           line.customName === undefined
             ? ""
@@ -583,7 +587,8 @@ export async function POST(request: NextRequest) {
           })();
       const id = randomUUID();
       editTavern((data) => {
-        if (data.revision !== revision) invalid("报价规则已更新，请重新生成。");
+        if (data.revision !== revision)
+          invalid("吧台设置已更新，请重新完成调配。");
         data.drafts = data.drafts.filter(
           (entry) => entry.expiresAt > Date.now(),
         );

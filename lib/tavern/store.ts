@@ -47,6 +47,10 @@ const filename = join(directory, "tavern.json");
 export function readTavern(): Tavern {
   if (existsSync(filename)) {
     const data = JSON.parse(readFileSync(filename, "utf8")) as Tavern;
+    const pricing = data.pricing as Pricing & { minimum?: number };
+    const previousMinimum = pricing.minimum ?? 0;
+    pricing.diyPrice ??=
+      previousMinimum > 0 ? previousMinimum : initialPricing.diyPrice;
     if (data.menuVersion !== menuVersion) {
       data.menu = replaceScreenshotMenu(data.menu);
       data.menuVersion = menuVersion;

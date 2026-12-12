@@ -99,8 +99,7 @@ export type Pricing = {
   garnishes: Record<GameGarnish, number | null>;
   glasses: Record<GameGlass, boolean>;
   ice: Record<GameIce, number | null>;
-  markup: number;
-  minimum: number;
+  diyPrice: number;
 };
 
 export const initialPricing: Pricing = {
@@ -222,8 +221,7 @@ export const initialPricing: Pricing = {
     长条冰: 150,
     碎冰: 100,
   },
-  markup: 3,
-  minimum: 3800,
+  diyPrice: 3800,
 };
 
 export const glassCapacity: Record<GameGlass, number> = {
@@ -277,10 +275,7 @@ export function quoteBuild(build: Build, pricing: Pricing) {
     mixer,
     ml,
     cost,
-    price: Math.max(
-      pricing.minimum,
-      Math.ceil((cost * Math.round(pricing.markup * 100)) / 10_000) * 100,
-    ),
+    price: pricing.diyPrice,
     alcoholMl: (base.ml * base.abv + mixer.ml * mixer.abv) / 100,
     tags: [...new Set([...base.tags, ...mixer.tags])],
   };

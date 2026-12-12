@@ -99,7 +99,7 @@ export function DiyStudio({
   const [quote, setQuote] = useState<QuotedDrink>();
   const [amounts, setAmounts] = useState<RecipeAmount[]>([]);
   const [name, setName] = useState("");
-  const [pending, setPending] = useState<"suggest" | "quote">();
+  const [pending, setPending] = useState<"suggest" | "finish">();
   const busy = pending !== undefined;
   const [error, setError] = useState<{ message: string; inQuote?: boolean }>();
   const [tip, setTip] = useState(opening);
@@ -225,13 +225,13 @@ export function DiyStudio({
     setError(undefined);
   }
 
-  async function generate(suggest: boolean) {
+  async function finish(suggest: boolean) {
     if (!ready || locked.current) return;
     locked.current = true;
     const current = ++request.current;
-    setPending(suggest ? "suggest" : "quote");
+    setPending(suggest ? "suggest" : "finish");
     setError(undefined);
-    if (suggest) speak("我来量一量，给你试一版配比。");
+    if (suggest) speak("交给我，马上给你调好这杯。");
     try {
       const response = await tavernApi<QuotedDrink>("", {
         action: "quote",
@@ -242,14 +242,13 @@ export function DiyStudio({
       if (suggest && response.custom.lines) setAmounts(response.custom.lines);
       setQuote(response);
       speak(
-        suggest
-          ? "这版配比好了。满意的话，就给这杯起个名吧。"
-          : "按现在的配比报好价了，给这杯起个名吧。",
+        suggest ? "调好了！给这杯起个名吧。" : "这杯配方定好了，给它起个名吧。",
+        "hello",
       );
     } catch (failure) {
       if (current === request.current) {
         setError({ message: (failure as Error).message, inQuote: true });
-        speak("这次没能出报价，可以检查一下配方再试。");
+        speak("这杯暂时没调好，可以检查一下用量再试。");
       }
     } finally {
       if (current === request.current) setPending(undefined);
@@ -265,7 +264,10 @@ export function DiyStudio({
 
   return (
     <section className="tv-panel tv-diy">
-      <h1>自调一杯</h1>
+      <div className="tv-section-heading tv-diy-heading">
+        <h1>自调一杯</h1>
+        <strong>{money(quote?.price ?? options.diyPrice)} / 杯</strong>
+      </div>
       <div className="tv-diy-layout">
         <div className="tv-diy-pantry">
           <div className="tv-diy-host">
@@ -505,38 +507,35 @@ export function DiyStudio({
             </p>
           )}
           {!quote && recipe.length > 0 && (
-            <div className="tv-diy-quote-actions">
+            <div className="tv-diy-finish-actions">
               <button
                 type="button"
-                className="tv-outline"
+                className="tv-primary"
                 disabled={busy || !ready}
-                onClick={() => void generate(true)}
+                onClick={() => void finish(true)}
               >
                 <Sparkles size={16} />
                 {pending === "suggest" ? "吱吱正在调配…" : "请吱吱调配"}
               </button>
               <button
                 type="button"
-                className="tv-primary"
+                className="tv-outline"
                 disabled={busy || !ready}
-                onClick={() => void generate(false)}
+                onClick={() => void finish(false)}
               >
-                {pending === "quote" ? "正在报价…" : "按当前配比报价"}
+                {pending === "finish" ? "正在确认…" : "完成我的配方"}
                 <ArrowRight size={16} />
               </button>
             </div>
           )}
           {quote && review && (
             <div className="tv-diy-result">
-              <div className="tv-diy-result-title">
-                <h2>配方报价</h2>
-                <strong>{money(quote.price)}</strong>
-              </div>
+              <h2>调配完成</h2>
               <p className="tv-caption">
                 {review.source === "ai"
-                  ? "吱吱建议配方"
+                  ? "吱吱调配"
                   : review.source === "local"
-                    ? "吱吱起始配方"
+                    ? "吱吱的本地配方"
                     : "你的自调配方"}
               </p>
               <div className="tv-field tv-diy-name" ref={nameStep}>
@@ -586,27 +585,6 @@ export function DiyStudio({
                   {warning}
                 </p>
               ))}
-              <details className="tv-diy-cost">
-                <summary>原料成本 {money(quote.cost ?? 0)}</summary>
-                <dl>
-                  {quote.breakdown?.map((line) => (
-                    <div key={line.id}>
-                      <dt>
-                        {line.label} · {line.amount} {line.unit}
-                      </dt>
-                      <dd>{money(line.cost)}</dd>
-                    </div>
-                  ))}
-                  {quote.extras
-                    ?.filter((line) => line.cost > 0)
-                    .map((line) => (
-                      <div key={line.label}>
-                        <dt>{line.label}</dt>
-                        <dd>{money(line.cost)}</dd>
-                      </div>
-                    ))}
-                </dl>
-              </details>
             </div>
           )}
         </aside>

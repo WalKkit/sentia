@@ -31,15 +31,18 @@ test("八类材料都有文字选项，建议量匹配单位且按实际用量�
   ];
   const quote = priceRecipe(build, initialPricing, amounts);
   assert.equal(quote.cost, 900 + 225 + 100 + 100 + 150);
-  assert.equal(quote.price, 4500);
+  assert.equal(quote.price, initialPricing.diyPrice);
   assert.equal(quote.alcoholMl, 16);
   assert.match(quote.recipe, /汤力水 60 ml/);
+  const smaller = priceRecipe(build, initialPricing, [
+    { ...amounts[0], amount: 30 },
+    ...amounts.slice(1),
+  ]);
+  assert.equal(smaller.cost, quote.cost - 225);
+  assert.equal(smaller.price, quote.price);
   assert.equal(
-    priceRecipe(build, initialPricing, [
-      { ...amounts[0], amount: 30 },
-      ...amounts.slice(1),
-    ]).cost,
-    quote.cost - 225,
+    priceRecipe(build, { ...initialPricing, diyPrice: 4125 }, amounts).price,
+    4125,
   );
 });
 

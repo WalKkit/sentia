@@ -207,10 +207,7 @@ export function priceRecipe(
     lines,
     extras,
     cost,
-    price: Math.max(
-      pricing.minimum,
-      Math.ceil((cost * Math.round(pricing.markup * 100)) / 10_000) * 100,
-    ),
+    price: pricing.diyPrice,
     ...measures,
     tags: [...new Set(materials.flatMap((item) => item.tags))],
     warnings,

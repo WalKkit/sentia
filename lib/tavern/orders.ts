@@ -15,12 +15,14 @@ export type Rating = {
   note: string;
   at: string;
 };
-export type Review = {
-  score: number;
-  name: string;
-  comment: string;
-  source: "ai" | "local";
-};
+export type Review =
+  | {
+      score: number;
+      name: string;
+      comment: string;
+      source: "ai" | "local";
+    }
+  | { name: string; source: "manual" };
 export type CustomDrink = {
   build: Build;
   recipe: string;
@@ -29,6 +31,7 @@ export type CustomDrink = {
   lines?: Omit<RecipeLine, "cost">[];
   method?: string;
   warnings?: string[];
+  abv?: number;
 };
 
 export type OrderItem = {

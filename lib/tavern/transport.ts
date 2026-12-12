@@ -7,7 +7,7 @@ type GuestIngredient = Pick<
   "id" | "label" | "ml" | "available" | "color"
 >;
 export type BuildOptions = {
-  materials: Omit<DiyMaterial, "referenceCost" | "abv">[];
+  materials: Omit<DiyMaterial, "referenceCost">[];
   bases: GuestIngredient[];
   mixers: GuestIngredient[];
   glasses: Pricing["glasses"];

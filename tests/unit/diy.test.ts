@@ -3,6 +3,8 @@ import test from "node:test";
 import { defaultBuild, initialPricing } from "../../lib/tavern/catalog";
 import {
   defaultAmounts,
+  formatAbv,
+  measureRecipe,
   priceRecipe,
   recipeContext,
 } from "../../lib/tavern/diy";
@@ -13,6 +15,7 @@ import {
 
 test("八类材料都有文字选项，建议量匹配单位且按实际用量计成本", () => {
   assert.equal(materialGroups.length, 8);
+  assert.equal(initialDiyMaterials.length, 63);
   for (const group of materialGroups)
     assert.ok(initialDiyMaterials.some((item) => item.group === group.id));
   const build = {
@@ -46,10 +49,47 @@ test("不加基酒也能调配，鲜食的片叶份量为整数", () => {
   const amounts = defaultAmounts(build, initialPricing);
   const quote = priceRecipe(build, initialPricing, amounts);
   assert.equal(quote.alcoholMl, 0);
+  assert.equal(formatAbv(quote.abv), "0%");
   assert.ok(
     Number.isInteger(amounts.find((line) => line.id === "mint-leaves")?.amount),
   );
   assert.equal(quote.lines.length, 3);
+});
+
+test("配方预览与报价使用吧台浓度，兑水后酒精度下降且纯酒精量不变", () => {
+  const pricing = structuredClone(initialPricing);
+  const vodka = pricing.materials.find((item) => item.id === "vodka");
+  assert.ok(vodka);
+  vodka.abv = 37.5;
+  const build = {
+    ...defaultBuild,
+    ingredients: ["vodka", "water", "mint-leaves"],
+  };
+  const amounts = [
+    { id: "vodka", amount: 40 },
+    { id: "water", amount: 60 },
+    { id: "mint-leaves", amount: 4 },
+  ];
+  const first = priceRecipe(build, pricing, amounts);
+  assert.equal(first.alcoholMl, 15);
+  assert.equal(first.ml, 100);
+  assert.equal(first.abv, 15);
+  assert.equal(first.usedVolume, 108);
+  assert.equal(first.warnings.length, 0);
+
+  amounts[1].amount = 110;
+  const diluted = priceRecipe(build, pricing, amounts);
+  const { materials } = recipeContext(build, pricing);
+  assert.deepEqual(measureRecipe(materials, amounts), {
+    alcoholMl: 15,
+    ml: 150,
+    abv: 10,
+    usedVolume: 158,
+  });
+  assert.equal(diluted.alcoholMl, 15);
+  assert.equal(formatAbv(diluted.abv), "10.0%");
+  assert.ok(diluted.cost > first.cost);
+  assert.equal(formatAbv(0.02), "<0.1%");
 });
 
 test("拒绝缺项、额外材料、重复材料、越界用量与售罄材料", () => {

@@ -52,23 +52,29 @@ export function readTavern(): Tavern {
       data.menuVersion = menuVersion;
     }
     if (data.diyVersion !== diyVersion) {
-      data.pricing.materials = initialDiyMaterials.map((item) => {
-        const old = [...data.pricing.bases, ...data.pricing.mixers].find(
-          (entry) => entry.id === item.id,
+      const saved = data.pricing.materials;
+      if (data.diyVersion === "ingredients-v1") {
+        data.pricing.materials = initialDiyMaterials.map(
+          (item) => saved.find((entry) => entry.id === item.id) ?? { ...item },
         );
-        return old
-          ? {
-              ...item,
-              referenceAmount: old.ml,
-              referenceCost: old.cost,
-              available: old.available,
-              abv: old.abv,
-            }
-          : { ...item };
-      });
+      } else {
+        const legacy = [...data.pricing.bases, ...data.pricing.mixers];
+        data.pricing.materials = initialDiyMaterials.map((item) => {
+          const old = legacy.find((entry) => entry.id === item.id);
+          return old
+            ? {
+                ...item,
+                referenceAmount: old.ml,
+                referenceCost: old.cost,
+                available: old.available,
+                abv: old.abv,
+              }
+            : { ...item };
+        });
+        data.revision++;
+        data.drafts = [];
+      }
       data.diyVersion = diyVersion;
-      data.revision++;
-      data.drafts = [];
     }
     return data;
   }

@@ -20,6 +20,7 @@ import {
 } from "@/lib/tavern/catalog";
 import { chatOptions } from "@/lib/tavern/chat";
 import { DiyError } from "@/lib/tavern/diy";
+import type { RecipeAmount } from "@/lib/tavern/materials";
 import {
   guestOrders,
   moveOrder,
@@ -151,7 +152,7 @@ function guestView(tavern: Tavern, customer: string) {
     menu: tavern.menu.filter((item) => item.available),
     options: {
       materials: pricing.materials.map(
-        ({ referenceCost: _cost, abv: _abv, ...item }) => item,
+        ({ referenceCost: _cost, ...item }) => item,
       ),
       bases: pricing.bases.map(ingredient),
       mixers: pricing.mixers.map(ingredient),
@@ -260,6 +261,15 @@ function buildInput(input: unknown): Build {
     ice: oneOf(raw.ice, iceOptions),
     garnish: oneOf(raw.garnish, garnishOptions),
   };
+}
+
+function recipeAmounts(input: unknown): RecipeAmount[] {
+  if (!Array.isArray(input) || input.length < 1 || input.length > 10)
+    invalid("请选择 1–10 种材料并填写用量。");
+  return input.map((entry) => {
+    const { id, amount } = obj(entry);
+    return { id: short(id, 60), amount: numberWithin(amount, 0, 500) };
+  });
 }
 
 function updateBar(action: string, input: Record<string, unknown>) {
@@ -532,9 +542,12 @@ export async function POST(request: NextRequest) {
     }
     if (action === "quote") {
       const build = buildInput(input.build);
+      const amounts =
+        input.amounts === undefined ? undefined : recipeAmounts(input.amounts);
+      if (amounts && !build.ingredients) invalid();
       const { pricing, revision } = readTavern();
       const suggestion = build.ingredients
-        ? await suggestRecipe(build, pricing)
+        ? await suggestRecipe(build, pricing, amounts)
         : null;
       const quote = suggestion?.quote ?? quoteBuild(build, pricing);
       const custom = suggestion
@@ -548,6 +561,7 @@ export async function POST(request: NextRequest) {
             ),
             method: suggestion.method,
             warnings: suggestion.quote.warnings,
+            abv: suggestion.quote.abv,
           }
         : await (async () => {
             const old = quoteBuild(build, pricing);

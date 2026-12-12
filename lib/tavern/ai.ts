@@ -254,76 +254,90 @@ export async function reviewBuild(
   }
 }
 
-export async function suggestRecipe(build: Build, pricing: Pricing) {
+export async function suggestRecipe(
+  build: Build,
+  pricing: Pricing,
+  fixedAmounts?: RecipeAmount[],
+) {
   const context = recipeContext(build, pricing);
-  try {
-    const result = object(
-      await complete(
-        '你是吱吱，Sentia 酒馆善解人意且专业的调酒师。顾客选好了材料，请完整使用每一种，只调整用量，不能增加未选材料。给一杯酒建议配比与调制方式，考虑酸甜平衡、杯容量、冰块与原料相容性。所有 amount 必须在对应 min 与 max 之间，ml/g 以 0.5 为步长，片/叶为整数。总占用量须在容量以内，g按1ml，片/叶按2ml估算。气泡饮料在摇和之后添加。评估是配方风味预测，不能声称尝过。只返回 JSON {"name":"十字内的酒名","score":0到100整数,"comment":"两句点评和改进建议","method":"简洁调制步骤","amounts":[{"id":"所选材料ID","amount":数字}]}。不要计算或返回价格、成本。',
-        {
-          selected: context.materials.map(
-            ({ id, label, group, unit, min, max }) => ({
-              id,
-              label,
-              group,
-              unit,
-              min,
-              max,
-            }),
-          ),
-          referenceAmounts: defaultAmounts(build, pricing),
-          capacityMl: context.capacity,
-          glass: build.glass,
-          ice: build.ice,
-          garnish: build.garnish,
+  const startingAmounts = fixedAmounts ?? defaultAmounts(build, pricing);
+  if (!fixedAmounts) {
+    try {
+      const result = object(
+        await complete(
+          '你是吱吱，Sentia 酒馆善解人意且专业的调酒师。顾客选好了材料，请完整使用每一种，只调整用量，不能增加未选材料。给一杯酒建议配比与调制方式，考虑原料酒精度（abv 为体积百分比）、酒感、酸甜平衡、杯容量、冰块与原料相容性。所有 amount 必须在对应 min 与 max 之间，ml/g 以 0.5 为步长，片/叶为整数。总占用量须在容量以内，g按1ml，片/叶按2ml估算。气泡饮料在摇和之后添加。评估是配方风味预测，不能声称尝过。只返回 JSON {"name":"十字内的酒名","score":0到100整数,"comment":"两句点评和改进建议","method":"简洁调制步骤","amounts":[{"id":"所选材料ID","amount":数字}]}。不要计算或返回价格、成本。',
+          {
+            selected: context.materials.map(
+              ({ id, label, group, unit, min, max, abv }) => ({
+                id,
+                label,
+                group,
+                unit,
+                min,
+                max,
+                abv,
+              }),
+            ),
+            referenceAmounts: startingAmounts,
+            capacityMl: context.capacity,
+            glass: build.glass,
+            ice: build.ice,
+            garnish: build.garnish,
+          },
+          15_000,
+        ),
+      );
+      if (!Array.isArray(result.amounts)) throw new Error("invalid recipe");
+      const amounts: RecipeAmount[] = result.amounts.map((value) => {
+        const line = object(value);
+        if (typeof line.amount !== "number") throw new Error("invalid amount");
+        return { id: phrase(line.id, 60), amount: line.amount };
+      });
+      const quote = priceRecipe(build, pricing, amounts);
+      if (
+        typeof result.score !== "number" ||
+        !Number.isInteger(result.score) ||
+        result.score < 0 ||
+        result.score > 100
+      )
+        throw new Error("invalid score");
+      return {
+        quote,
+        method: phrase(result.method, 300),
+        review: {
+          name: phrase(result.name, 10),
+          score: result.score,
+          comment: phrase(result.comment, 220),
+          source: "ai" as const,
         },
-        15_000,
-      ),
-    );
-    if (!Array.isArray(result.amounts)) throw new Error("invalid recipe");
-    const amounts: RecipeAmount[] = result.amounts.map((value) => {
-      const line = object(value);
-      if (typeof line.amount !== "number") throw new Error("invalid amount");
-      return { id: phrase(line.id, 60), amount: line.amount };
-    });
-    const quote = priceRecipe(build, pricing, amounts);
-    if (
-      typeof result.score !== "number" ||
-      !Number.isInteger(result.score) ||
-      result.score < 0 ||
-      result.score > 100
-    )
-      throw new Error("invalid score");
-    return {
-      quote,
-      method: phrase(result.method, 300),
-      review: {
-        name: phrase(result.name, 10),
-        score: result.score,
-        comment: phrase(result.comment, 220),
-        source: "ai" as const,
-      },
-    };
-  } catch {
-    const quote = priceRecipe(build, pricing, defaultAmounts(build, pricing));
-    const first = context.materials[0].label;
-    const second = context.materials.find(
-      (item) => item.group !== "base",
-    )?.label;
-    return {
-      quote,
-      method:
-        "请吧台根据所选材料确认摇和、搅拌或直接兑和。含气泡材料时最后加入，轻搅后放装饰。",
-      review: {
-        name:
-          second && first !== second
-            ? `${first}·${second}`.slice(0, 10)
-            : `${first}自调`,
-        score: quote.warnings.some((text) => text.includes("乳制品")) ? 60 : 75,
+      };
+    } catch {
+      // 模型不可用或配方未通过校验时，使用服务器的起始配比。
+    }
+  }
+  const quote = priceRecipe(build, pricing, startingAmounts);
+  const first = context.materials[0];
+  const second = context.materials.find(
+    (item) => item !== first && item.group !== "base",
+  );
+  const name = second
+    ? `${first.label}·${second.label}`.slice(0, 10)
+    : `${first.label}自调`;
+  const review: Review = fixedAmounts
+    ? { name, source: "manual" }
+    : {
+        name,
+        score: quote.warnings.some((message) => message.includes("乳制品"))
+          ? 60
+          : 75,
         comment:
           "已给出起始配比，实际酸甜和香气请吧台试调确认，可再按个人口味微调。",
-        source: "local" as const,
-      },
-    };
-  }
+        source: "local",
+      };
+  return {
+    quote,
+    method:
+      "请吧台根据所选材料确认摇和、搅拌或直接兑和。含气泡材料时最后加入，轻搅后放装饰。",
+    review,
+  };
 }

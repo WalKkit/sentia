@@ -19,6 +19,7 @@ import {
   money,
   tables,
 } from "@/lib/tavern/catalog";
+import { formatAbv } from "@/lib/tavern/diy";
 import { materialGroups } from "@/lib/tavern/materials";
 import { orderLabels } from "@/lib/tavern/orders";
 import { type BarView, tavernApi } from "@/lib/tavern/transport";
@@ -260,6 +261,12 @@ export function BarTavern() {
                                           {item.custom.build.glass} ·{" "}
                                           {item.custom.build.ice} ·{" "}
                                           {item.custom.build.garnish}
+                                        </small>
+                                      )}
+                                      {item.custom?.abv !== undefined && (
+                                        <small>
+                                          估算酒精度{" "}
+                                          {formatAbv(item.custom.abv)} · 冰融前
                                         </small>
                                       )}
                                       {item.custom?.method && (

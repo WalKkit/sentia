@@ -44,15 +44,19 @@ export function selectedMaterials(build: Build, pricing: Pricing) {
   return selected;
 }
 
-function volume(item: DiyMaterial, amount: number) {
+function volume(item: Pick<DiyMaterial, "unit">, amount: number) {
   return item.unit === "ml" || item.unit === "g" ? amount : amount * 2;
+}
+
+export function recipeCapacity(build: Pick<Build, "glass" | "ice">) {
+  const iceSpace =
+    build.ice === "不放" ? 0 : ["大方冰", "球冰"].includes(build.ice) ? 65 : 45;
+  return glassCapacity[build.glass] - iceSpace - 10;
 }
 
 export function recipeContext(build: Build, pricing: Pricing) {
   const materials = selectedMaterials(build, pricing);
-  const iceSpace =
-    build.ice === "不放" ? 0 : ["大方冰", "球冰"].includes(build.ice) ? 65 : 45;
-  const capacity = glassCapacity[build.glass] - iceSpace - 10;
+  const capacity = recipeCapacity(build);
   const minimum = materials.reduce(
     (sum, item) => sum + volume(item, item.min),
     0,
@@ -65,6 +69,17 @@ export function recipeContext(build: Build, pricing: Pricing) {
 
 export function defaultAmounts(build: Build, pricing: Pricing): RecipeAmount[] {
   const { materials, capacity } = recipeContext(build, pricing);
+  return fitSuggestedAmounts(materials, capacity);
+}
+
+export function portionStep(unit: DiyMaterial["unit"]) {
+  return unit === "ml" || unit === "g" ? 0.5 : 1;
+}
+
+export function fitSuggestedAmounts(
+  materials: Pick<DiyMaterial, "id" | "unit" | "min" | "suggested">[],
+  capacity: number,
+): RecipeAmount[] {
   const minimum = materials.reduce(
     (sum, item) => sum + volume(item, item.min),
     0,
@@ -74,15 +89,40 @@ export function defaultAmounts(build: Build, pricing: Pricing): RecipeAmount[] {
     0,
   );
   const factor =
-    desired > capacity ? (capacity - minimum) / (desired - minimum) : 1;
+    desired > capacity && desired > minimum
+      ? Math.max(0, (capacity - minimum) / (desired - minimum))
+      : 1;
   return materials.map((item) => {
-    const step = item.unit === "ml" || item.unit === "g" ? 0.5 : 1;
+    const step = portionStep(item.unit);
     const amount =
       Math.floor(
         (item.min + (item.suggested - item.min) * factor) / step + 1e-8,
       ) * step;
     return { id: item.id, amount };
   });
+}
+
+export function measureRecipe(
+  materials: Pick<DiyMaterial, "id" | "unit" | "abv">[],
+  amounts: RecipeAmount[],
+) {
+  let ml = 0;
+  let alcoholMl = 0;
+  let usedVolume = 0;
+  for (const item of materials) {
+    const amount = amounts.find((line) => line.id === item.id)?.amount ?? 0;
+    usedVolume += volume(item, amount);
+    if (item.unit === "ml") {
+      ml += amount;
+      alcoholMl += (amount * item.abv) / 100;
+    }
+  }
+  return { ml, alcoholMl, usedVolume, abv: ml ? (alcoholMl / ml) * 100 : 0 };
+}
+
+export function formatAbv(abv: number) {
+  if (abv === 0) return "0%";
+  return abv < 0.1 ? "<0.1%" : `${abv.toFixed(1)}%`;
 }
 
 export function priceRecipe(
@@ -101,7 +141,7 @@ export function priceRecipe(
   const lines = materials.map((item) => {
     const line = amounts.find((entry) => entry.id === item.id);
     const amount = line?.amount;
-    const step = item.unit === "ml" || item.unit === "g" ? 0.5 : 1;
+    const step = portionStep(item.unit);
     if (
       typeof amount !== "number" ||
       !Number.isFinite(amount) ||
@@ -119,12 +159,9 @@ export function priceRecipe(
       cost: Math.ceil((item.referenceCost * amount) / item.referenceAmount),
     };
   });
-  const usedVolume = materials.reduce(
-    (sum, item, index) => sum + volume(item, lines[index].amount),
-    0,
-  );
-  if (usedVolume > capacity)
-    throw new DiyError("建议配方超过杯容量，请换大杯或减少材料。");
+  const measures = measureRecipe(materials, lines);
+  if (measures.usedVolume > capacity)
+    throw new DiyError("配方超过杯容量，请换大杯或减少用量。");
   const extras = [
     { label: build.ice, cost: pricing.ice[build.ice] ?? 0 },
     { label: build.garnish, cost: pricing.garnishes[build.garnish] ?? 0 },
@@ -137,7 +174,7 @@ export function priceRecipe(
     materials.some((item) => ["milk", "cream"].includes(item.id)) &&
     materials.some(
       (item) =>
-        item.group === "acid" ||
+        item.tags.includes("偏酸") ||
         ["grapefruit", "pineapple-juice", "cranberry-juice", "orange"].includes(
           item.id,
         ),
@@ -147,7 +184,7 @@ export function priceRecipe(
       "乳制品与酸性材料混合可能结絮，吧台需确认调制方式，也可换成椰奶或减少酸味材料。",
     );
   }
-  if (materials.some((item) => item.group === "sparkling")) {
+  if (materials.some((item) => item.tags.includes("气泡"))) {
     warnings.push("气泡饮料在摇和完成后加入，轻搅保留气泡。");
   }
   return {
@@ -158,14 +195,7 @@ export function priceRecipe(
       pricing.minimum,
       Math.ceil((cost * Math.round(pricing.markup * 100)) / 10_000) * 100,
     ),
-    ml: lines
-      .filter((line) => line.unit === "ml")
-      .reduce((sum, line) => sum + line.amount, 0),
-    alcoholMl: materials.reduce(
-      (sum, item, index) =>
-        sum + (item.unit === "ml" ? (lines[index].amount * item.abv) / 100 : 0),
-      0,
-    ),
+    ...measures,
     tags: [...new Set(materials.flatMap((item) => item.tags))],
     warnings,
     recipe: lines

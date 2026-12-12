@@ -15,9 +15,11 @@ const assetRoot = "/mixology/zhizhi";
 export function ZhizhiPet({
   cue,
   onPet,
+  compact = false,
 }: {
   cue: ZhizhiPetCue | null;
   onPet: () => void;
+  compact?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const request = useRef<ZhizhiPetCue | null>(null);
@@ -106,11 +108,18 @@ export function ZhizhiPet({
   }, []);
 
   return (
-    <button className="tv-chat-pet" type="button" onClick={onPet}>
+    <button
+      aria-label="点点吱吱"
+      className="tv-chat-pet"
+      type="button"
+      onClick={onPet}
+    >
       <canvas ref={canvasRef} width={frameWidth} height={frameHeight} />
-      <span>
-        <Heart size={13} aria-hidden="true" /> 点点吱吱
-      </span>
+      {!compact && (
+        <span>
+          <Heart size={13} aria-hidden="true" /> 点点吱吱
+        </span>
+      )}
     </button>
   );
 }

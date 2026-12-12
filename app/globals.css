@@ -7,7 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans:
+    "Wawati SC", "Hannotate SC", "Hannotate TC", "Hiragino Maru Gothic ProN",
+    "Kaiti SC", KaiTi, sans-serif;
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -127,4 +129,953 @@
   html {
     @apply font-sans;
   }
+}
+
+.mixology-shell {
+  max-width: 700px;
+  width: calc(100% - 28px);
+  margin: 24px auto;
+  padding: 28px;
+  border: 1px solid #79635e;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle, #f9dce1 2px, transparent 3px) 0 0 / 65px 83px,
+    #fffdfb;
+  color: #514441;
+  font-size: 15px;
+  line-height: 1.8;
+  min-height: 90svh;
+}
+.mixology-shell header {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.mixology-shell h1 {
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 3px;
+}
+.mixology-shell header p {
+  color: #987c78;
+  font-size: 12px;
+}
+.speech {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 24px 0;
+}
+.speech p {
+  background: #f5f1ee;
+  border-radius: 24px;
+  padding: 18px;
+  max-width: 440px;
+}
+.avatar {
+  font-size: 34px;
+}
+.mixology-shell button {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.mixology-shell button:disabled {
+  cursor: wait;
+  opacity: 0.5;
+}
+.mixology-shell .primary {
+  background: #e9c5c8;
+  border: 1px solid #b59594;
+  border-radius: 20px;
+  padding: 12px 22px;
+  display: block;
+  margin: 24px auto;
+}
+.mixology-shell .primary.adult {
+  margin-left: auto;
+  margin-right: 0;
+}
+.answer {
+  display: block;
+  margin: 20px 0 20px auto;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: #f8e7df;
+}
+.answer span {
+  font-size: 11px;
+  color: #927b70;
+}
+.question {
+  margin: 32px 0;
+  text-align: center;
+}
+.question h2 {
+  font-size: 18px;
+  font-weight: 400;
+}
+.step {
+  font-size: 12px;
+  color: #ad8c8b;
+}
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 24px 0;
+}
+.options button {
+  border: 1px solid #b8b1ae;
+  border-radius: 32px;
+  padding: 13px 8px;
+  background: #ffffffa8;
+}
+.options button:hover {
+  background: #f7e2e3;
+}
+.status {
+  padding: 14px;
+  text-align: center;
+  background: #fff5ec;
+  border-radius: 12px;
+}
+.recommendation-batch {
+  margin: 30px 0;
+}
+.library-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+.library-tab {
+  padding: 10px 16px;
+  border: 1px solid #eadbd5;
+  border-radius: 999px;
+  background: #fffaf6;
+  color: #806c70;
+  font: inherit;
+  cursor: pointer;
+}
+.library-tab.active {
+  border-color: #cf9fa7;
+  background: #f7e7e6;
+  color: #774d5b;
+}
+.batch-caption {
+  font-size: 12px;
+  color: #967873;
+}
+.drink-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.drink-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: #fffaf6;
+  border: 1px solid #eadbd5;
+  border-radius: 18px;
+  padding: 12px 8px;
+  gap: 8px;
+}
+.drink-option img {
+  width: 100%;
+  height: 145px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.drink-option strong {
+  font-size: 13px;
+  font-weight: 500;
+}
+.drink-option span,
+.drink-option p {
+  font-size: 11px;
+}
+.choose {
+  color: #a36772;
+  margin-top: auto;
+}
+.classic-cocktail-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.recipe-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(42 27 44 / 48%);
+}
+.recipe-dialog {
+  max-width: 420px;
+  width: 100%;
+  max-height: 90dvh;
+  overflow: auto;
+  border-radius: 20px;
+  background: #fffaf6;
+  box-shadow: 0 16px 48px rgb(52 31 48 / 25%);
+}
+.recipe-card-image {
+  position: relative;
+}
+.recipe-card-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.recipe-actions {
+  position: absolute;
+  inset: auto 0 2% 0;
+  display: flex;
+  height: 9%;
+}
+.recipe-actions button {
+  width: 50%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.recipe-actions button:focus-visible {
+  outline: 3px solid #bd7288;
+  outline-offset: -4px;
+}
+.recipe-recommend-actions {
+  position: absolute;
+  inset: auto 0 0;
+  height: 11%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5%;
+  background: #faf2ec;
+  border-bottom: 5px solid #d18395;
+}
+.recipe-recommend-actions button {
+  border: 0;
+  background: transparent;
+  color: #cb7185;
+  font: inherit;
+  font-size: clamp(15px, 4vw, 22px);
+  cursor: pointer;
+}
+.classic-cocktail-card {
+  overflow: hidden;
+  padding: 16px;
+  border: 1px solid #eadbd5;
+  border-radius: 18px;
+  background: #fffaf6;
+}
+.classic-cocktail-card > img {
+  display: block;
+  width: 100%;
+  height: 220px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: #fff;
+}
+.classic-cocktail-card h2 {
+  margin: 12px 0 2px;
+  font-size: 18px;
+}
+.classic-cocktail-english {
+  margin: 0 0 14px;
+  color: #967873;
+  font-size: 13px;
+}
+.classic-cocktail-card section {
+  padding-top: 10px;
+  border-top: 1px solid #f0e4df;
+}
+.classic-cocktail-card section + section {
+  margin-top: 10px;
+}
+.classic-cocktail-card h3 {
+  margin: 0 0 5px;
+  font-size: 14px;
+}
+.classic-cocktail-card section p {
+  margin: 0;
+  color: #695f61;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.selected-drink {
+  padding: 20px;
+  text-align: center;
+  background: #f7e7e6;
+  border-radius: 16px;
+}
+@media (max-width: 480px) {
+  .mixology-shell {
+    padding: 18px 14px;
+    margin: 12px auto;
+  }
+  .mixology-shell h1 {
+    font-size: 28px;
+  }
+  .drink-list {
+    grid-template-columns: 1fr;
+  }
+  .classic-cocktail-list {
+    grid-template-columns: 1fr;
+  }
+  .library-tabs {
+    gap: 6px;
+  }
+  .library-tab {
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  .drink-option {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    text-align: left;
+  }
+  .drink-option img {
+    grid-row: span 6;
+    height: 130px;
+  }
+  .speech {
+    gap: 6px;
+  }
+  .speech p {
+    padding: 14px;
+  }
+  .avatar {
+    font-size: 26px;
+  }
+}
+
+.studio {
+  text-align: center;
+}
+.studio h2 {
+  font-size: 24px;
+  margin-top: 24px;
+}
+.artwork-preview {
+  max-width: 100%;
+  width: 340px;
+  margin: 20px auto;
+  display: block;
+}
+.studio-controls {
+  background: #faeeee;
+  padding: 18px;
+  border-radius: 18px;
+}
+.studio-controls fieldset {
+  margin: 12px 0;
+}
+.studio button {
+  border: 1px solid #ddc6c3;
+  border-radius: 20px;
+  padding: 6px 12px;
+  margin: 4px;
+}
+.studio button.active {
+  background: #e7c0c6;
+}
+.text-editor label {
+  display: block;
+  margin: 15px 0;
+  text-align: left;
+}
+.text-editor input,
+.text-editor textarea {
+  display: block;
+  width: 100%;
+  background: #fff;
+  border: 1px solid #d9c1bc;
+  border-radius: 12px;
+  padding: 12px;
+}
+.studio a.primary {
+  text-decoration: none;
+}
+
+/* 进入页：淡粉底色、中央酒杯图与手写 Sentia 字标。 */
+.entry-screen {
+  width: 100%;
+  height: 100svh;
+  min-height: 100svh;
+  margin: 0;
+  padding: 32px 20px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse at 18% 12%, rgb(237 201 220 / 42%), transparent 42%),
+    radial-gradient(ellipse at 80% 76%, rgb(230 210 229 / 28%), transparent 48%),
+    linear-gradient(145deg, #fff7fa, #fff8fc);
+}
+.entry-start {
+  width: min(100%, 420px);
+  height: 100%;
+  min-height: calc(100svh - 64px);
+  margin: 0 auto;
+  padding: 0 0 max(8px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  color: #493d46;
+  cursor: pointer;
+}
+.entry-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: auto 0;
+  transform: translateY(-5svh);
+}
+.entry-orbit {
+  width: min(74vw, 320px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(177 151 169 / 22%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 16px rgb(255 255 255 / 18%);
+}
+.entry-icon-tile {
+  width: 120px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  border-radius: 32px;
+  background: rgb(255 250 252 / 86%);
+  box-shadow: 0 16px 34px rgb(110 80 98 / 14%);
+}
+.entry-cocktail-icon {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+.entry-wordmark {
+  margin-top: 20px;
+  font-family:
+    "Wawati SC", "Hannotate SC", "Hannotate TC", "Hiragino Maru Gothic ProN",
+    "Kaiti SC", KaiTi, sans-serif;
+  font-size: 40px;
+  font-weight: 400;
+  letter-spacing: 7px;
+  line-height: 1.3;
+}
+.entry-prompt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 3svh;
+  color: rgb(91 74 85 / 46%);
+  font-size: 13px;
+  letter-spacing: 4px;
+}
+.entry-prompt span {
+  width: 34px;
+  height: 1px;
+  background: currentColor;
+}
+.entry-start:focus-visible {
+  outline: 2px solid #d7bdcf;
+  outline-offset: 6px;
+}
+
+/* 以用户确认的聊天参考图为准；桌面保留手机画幅。 */
+
+.chat-reference {
+  --chat-ink: #171715;
+  width: min(590px, calc(100% - 24px));
+  max-width: 590px;
+  padding: 24px 18px 18px;
+  margin: 12px auto;
+  border: 0;
+  border-radius: 26px;
+  color: var(--chat-ink);
+  background: #f8f1fa;
+  font-family:
+    "Wawati SC", "Hannotate SC", "Hannotate TC", "Hiragino Maru Gothic ProN",
+    "Kaiti SC", KaiTi, sans-serif;
+  font-size: 22px;
+  line-height: 1.65;
+  min-height: calc(100svh - 24px);
+}
+.chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: min(650px, calc(100svh - 75px));
+  min-height: 500px;
+  box-sizing: border-box;
+  padding: 0;
+  border: 2px solid #fff;
+  overflow: hidden;
+  border-radius: 26px;
+  background: transparent;
+}
+.chat-panel.is-complete {
+  height: auto;
+  min-height: 0;
+}
+.chat-panel.is-complete .reference-conversation {
+  flex: none;
+}
+.chat-panel .chat-title {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #fff;
+  border-radius: 22px 22px 0 0;
+}
+.chat-panel .chat-title h1,
+.chat-panel .chat-title h2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 24px 7px;
+  border: 0;
+  border-radius: 28px;
+  background: transparent;
+  color: #302a36;
+  font-family: inherit;
+  font-size: 25px;
+  letter-spacing: 2px;
+  font-weight: 400;
+  line-height: 1.3;
+  margin: 0;
+}
+.chat-messages .speech {
+  gap: 4px;
+  align-items: flex-start;
+  margin: 0 0 32px;
+}
+.chat-messages:not(.age-gate) {
+  height: clamp(190px, 47svh, 340px);
+  flex: 0 0 clamp(190px, 47svh, 340px);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgb(213 158 170 / 70%) transparent;
+  scrollbar-width: thin;
+  padding-right: 6px;
+}
+.chat-messages {
+  border: 0;
+  padding: 14px;
+}
+.reference-conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.chat-messages.age-gate {
+  height: clamp(190px, 47svh, 340px);
+  flex: 0 0 clamp(190px, 47svh, 340px);
+  overflow-y: auto;
+}
+.chat-messages:not(.age-gate)::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-messages:not(.age-gate)::-webkit-scrollbar-thumb {
+  background: rgb(213 158 170 / 70%);
+  border-radius: 999px;
+}
+.chat-messages:not(.age-gate)::-webkit-scrollbar-track {
+  background: transparent;
+}
+.chat-avatar {
+  width: 54px;
+  height: 62px;
+  object-fit: contain;
+  flex: none;
+  border-radius: 50%;
+  background: transparent;
+}
+.chat-reference .speech p {
+  margin: 0;
+  color: #171715;
+  background: #fffdf9;
+  padding: 18px 24px;
+  border-radius: 34px;
+  max-width: none;
+  flex: 1;
+  letter-spacing: 1px;
+  line-height: 1.65;
+  border: 1px solid #dacbbf;
+  box-shadow:
+    0 7px 20px rgb(70 45 49 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 92%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+.user-speech {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 10px 0 60px;
+}
+.chat-reference .adult-confirm {
+  color: #171715;
+  background: rgb(240 195 207 / 68%);
+  padding: 10px 18px;
+  border-radius: 24px;
+  font: inherit;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border: 1px solid rgb(220 156 173 / 74%);
+  backdrop-filter: blur(8px);
+}
+.chat-reference .welcome {
+  margin-bottom: 0;
+}
+.chat-reference .age-confirmation-row {
+  margin: 10px 0 26px;
+}
+.chat-turn {
+  margin-top: 28px;
+}
+.chat-turn .question-speech {
+  margin-bottom: 14px;
+}
+.reference-conversation .question {
+  flex: none;
+  margin: auto 32px 12px;
+}
+.chat-reference .options {
+  gap: 12px;
+  margin: 0;
+}
+.chat-reference .options button,
+.chat-reference .options a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(211 145 162 / 68%);
+  background: rgb(240 195 207 / 58%);
+  color: #171715;
+  padding: 7px 10px;
+  min-height: 44px;
+  border-radius: 28px;
+  font-family: inherit;
+  font-size: 17px;
+  white-space: normal;
+  line-height: 1.4;
+  backdrop-filter: blur(7px);
+}
+.chat-reference .options button:hover:not(:disabled),
+.chat-reference .options a:hover {
+  background: rgb(240 195 207 / 78%);
+}
+.chat-reference .response-row {
+  margin: 10px 0 0;
+}
+.chat-reference .answer {
+  font: inherit;
+  margin: 0;
+  padding: 9px 16px;
+  color: #171715;
+  background: #fffdf9;
+  border: 1px solid #dacbbf;
+  border-radius: 26px;
+  backdrop-filter: blur(8px);
+}
+.chat-reference .age-confirmed {
+  background: #fffdf9;
+  border-color: #dacbbf;
+  box-shadow:
+    0 6px 18px rgb(95 70 101 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 84%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+.chat-reference .answer span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.chat-input {
+  flex: none;
+  margin: 0 24px 14px;
+  padding: 8px 16px;
+  border: 1px solid #e4d8df;
+  border-radius: 24px;
+  background: #fffdf9;
+  box-shadow: inset 0 1px 2px rgb(70 45 49 / 5%);
+}
+.chat-input input {
+  display: block;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #8e8588;
+  font: inherit;
+  font-size: 15px;
+  cursor: default;
+}
+.chat-input input::placeholder {
+  color: #aaa2a5;
+  opacity: 1;
+}
+.chat-input input:disabled {
+  opacity: 1;
+  -webkit-text-fill-color: #8e8588;
+}
+.age-gate-conversation .chat-input {
+  margin-top: auto;
+}
+.chat-reference .drink-option {
+  font-family: inherit;
+}
+.library-header {
+  text-align: center;
+}
+.library-header a {
+  display: block;
+  text-align: left;
+  font-size: 16px;
+}
+.library-header h1 {
+  margin: 12px 0;
+}
+@media (max-width: 600px) {
+  .entry-screen {
+    padding: 28px 16px;
+  }
+  .entry-icon-tile {
+    width: 108px;
+    height: 108px;
+    border-radius: 28px;
+  }
+  .entry-cocktail-icon {
+    width: 88px;
+    height: 88px;
+  }
+  .entry-wordmark {
+    font-size: 36px;
+  }
+  .entry-prompt {
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 3px;
+  }
+  .chat-reference {
+    font-size: clamp(16px, 3.8vw, 22px);
+    padding: 18px 10px 16px;
+    border-radius: 22px;
+  }
+  .chat-panel {
+    border-radius: 22px;
+  }
+  .chat-panel .chat-title {
+    margin-bottom: 0;
+  }
+  .chat-panel .chat-title h1 {
+    font-size: 22px;
+  }
+  .chat-avatar {
+    width: clamp(38px, 10vw, 54px);
+    height: clamp(44px, 12vw, 62px);
+  }
+  .chat-reference .speech p {
+    padding: 14px 16px;
+    border-radius: 26px;
+  }
+  .chat-reference .adult-confirm {
+    padding: 9px 14px;
+    border-radius: 22px;
+  }
+  .user-speech {
+    margin-bottom: 28px;
+  }
+  .reference-conversation .question {
+    margin: auto 18px 10px;
+  }
+  .chat-reference .options {
+    gap: 9px;
+  }
+  .chat-reference .options button,
+  .chat-reference .options a {
+    min-height: 38px;
+    padding: 6px 8px;
+    font-size: 15px;
+  }
+  .chat-turn {
+    margin-top: 22px;
+  }
+  .chat-input {
+    margin: 0 12px 12px;
+    padding: 7px 13px;
+  }
+}
+
+.studio .category-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.studio .category-tabs button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 10px 0;
+  color: #574442;
+  font-size: 19px;
+}
+.studio .category-tabs .selected-category {
+  box-shadow: inset 0 -3px #d897a0;
+  color: #332625;
+}
+.studio .category-options {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  align-items: stretch;
+  animation: category-reveal 0.18s ease-out;
+  margin: 24px 0 8px;
+  border: 0;
+  padding: 0;
+}
+.studio .category-options button {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  padding: 10px 5px;
+  border-color: transparent;
+  background: transparent;
+  border-radius: 16px;
+}
+.studio .category-options button.active {
+  background: #f4dfe2;
+  border-color: #d897a0;
+}
+.glass-options img,
+.category-options img {
+  height: 100px;
+  width: 100%;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 8px;
+}
+.glass-options span {
+  display: block;
+  font-size: 12px;
+}
+.studio .studio-controls {
+  border-radius: 0;
+  background: #fcf0f1;
+  padding: 14px 12px;
+}
+.studio-decorate .artwork-preview {
+  height: clamp(280px, 48svh, 520px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 18px auto;
+}
+.mixology-shell:has(.studio) {
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  max-width: 620px;
+  padding: 18px 0;
+  margin-top: 0;
+}
+.studio > button:first-child {
+  display: block;
+  margin: 0 0 0 20px;
+  border: 0;
+  background: none;
+}
+.studio .primary {
+  width: calc(100% - 36px);
+  margin: 20px auto;
+  border-radius: 22px;
+}
+.studio h2 {
+  font-family:
+    "Wawati SC", "Hannotate SC", "Hannotate TC", "Hiragino Maru Gothic ProN",
+    "Kaiti SC", KaiTi, sans-serif;
+}
+.studio p {
+  font-size: 15px;
+}
+@keyframes category-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio .category-options {
+    animation: none;
+  }
+}
+
+.chat-reference .options button,
+.chat-reference .options a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.studio .category-options {
+  min-height: 128px;
+  align-items: center;
+}
+
+.studio .glass-options button {
+  align-self: stretch;
+}
+
+@media (max-width: 420px) {
+  .studio .category-options {
+    min-height: 106px;
+  }
+
+  .studio .glass-options img {
+    height: 72px;
+  }
+}
+
+.studio .category-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.studio .category-options button {
+  min-height: 116px;
+}
+.studio .category-options .asset-thumb {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: auto;
+  height: auto;
+  max-width: 72px;
+  max-height: 72px;
+  margin: 0 auto 8px;
+}
+.studio .category-options .asset-thumb img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  margin: 0;
+  display: block;
 }

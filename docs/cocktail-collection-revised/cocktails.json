@@ -1,0 +1,242 @@
+[
+  {
+    "id": "01-mojito",
+    "name": "莫吉托",
+    "englishName": "Mojito",
+    "image": "images/01-mojito.png",
+    "ingredients": "白朗姆酒 45 ml；青柠汁 25 ml；糖浆 15 ml；苏打水 60–90 ml；薄荷叶 6–8 片；青柠片、薄荷枝；冰块",
+    "method": "轻压薄荷叶，加入青柠汁、糖浆和朗姆酒；加冰后倒入苏打水，轻轻搅匀，放上装饰。"
+  },
+  {
+    "id": "02-margarita",
+    "name": "玛格丽特",
+    "englishName": "Margarita",
+    "image": "images/02-margarita.png",
+    "ingredients": "龙舌兰 50 ml；君度橙酒 20 ml；青柠汁 25 ml；盐少许（杯口）；青柠片",
+    "method": "杯口抹青柠汁并蘸盐；液体加冰摇匀，滤入冰镇杯。"
+  },
+  {
+    "id": "03-daiquiri",
+    "name": "戴基里",
+    "englishName": "Daiquiri",
+    "image": "images/03-daiquiri.png",
+    "ingredients": "白朗姆酒 60 ml；青柠汁 25 ml；糖浆 15 ml",
+    "method": "所有材料加冰摇匀，滤入冰镇碟形杯。"
+  },
+  {
+    "id": "04-dry-martini",
+    "name": "干马天尼",
+    "englishName": "Dry Martini",
+    "image": "images/04-dry-martini.png",
+    "ingredients": "金酒 60 ml；干味美思 10 ml；橄榄 1 颗",
+    "method": "金酒和干味美思加冰搅拌，滤入冰镇马天尼杯，放橄榄。"
+  },
+  {
+    "id": "05-negroni",
+    "name": "尼格罗尼",
+    "englishName": "Negroni",
+    "image": "images/05-negroni.png",
+    "ingredients": "金酒 30 ml；金巴利 30 ml；甜红味美思 30 ml；橙片",
+    "method": "液体直接倒入加冰的古典杯，搅匀，放橙片。"
+  },
+  {
+    "id": "06-old-fashioned",
+    "name": "古典",
+    "englishName": "Old Fashioned",
+    "image": "images/06-old-fashioned.png",
+    "ingredients": "波本威士忌 45 ml；方糖 1 块；安格式苦精 2 dash；水 5 ml；橙皮",
+    "method": "用水和苦精浸润并压化方糖，加威士忌和大冰块搅匀，以橙皮增香。"
+  },
+  {
+    "id": "07-whiskey-sour",
+    "name": "威士忌酸",
+    "englishName": "Whiskey Sour",
+    "image": "images/07-whiskey-sour.png",
+    "ingredients": "波本威士忌 45 ml；柠檬汁 25 ml；糖浆 20 ml；巴氏杀菌蛋清 15 ml（可选）；柠檬片、樱桃",
+    "method": "使用蛋清时先无冰摇匀，再加冰摇匀；滤入装冰的古典杯，放装饰。"
+  },
+  {
+    "id": "08-gin-tonic",
+    "name": "金汤力",
+    "englishName": "Gin & Tonic",
+    "image": "images/08-gin-tonic.png",
+    "ingredients": "金酒 50 ml；汤力水 150 ml；青柠片；冰块",
+    "method": "杯中加满冰，倒入金酒和汤力水，轻搅后放青柠片。"
+  },
+  {
+    "id": "09-moscow-mule",
+    "name": "莫斯科骡子",
+    "englishName": "Moscow Mule",
+    "image": "images/09-moscow-mule.png",
+    "ingredients": "伏特加 45 ml；青柠汁 15 ml；姜汁啤酒 120 ml；青柠角",
+    "method": "铜杯或普通杯加冰，倒入伏特加和青柠汁，加姜汁啤酒轻搅，放青柠角。"
+  },
+  {
+    "id": "10-cuba-libre",
+    "name": "自由古巴",
+    "englishName": "Cuba Libre",
+    "image": "images/10-cuba-libre.png",
+    "ingredients": "白朗姆酒 50 ml；可乐 120 ml；青柠汁 10 ml；青柠角",
+    "method": "加冰后倒入朗姆酒、青柠汁和可乐，轻搅，放青柠角。"
+  },
+  {
+    "id": "11-tequila-sunrise",
+    "name": "龙舌兰日出",
+    "englishName": "Tequila Sunrise",
+    "image": "images/11-tequila-sunrise.png",
+    "ingredients": "龙舌兰 45 ml；橙汁 90 ml；红石榴糖浆 15 ml；橙片、樱桃",
+    "method": "杯中加冰，倒入龙舌兰和橙汁；沿杯壁缓慢加入红石榴糖浆，保留分层。"
+  },
+  {
+    "id": "12-pina-colada",
+    "name": "椰林飘香",
+    "englishName": "Piña Colada",
+    "image": "images/12-pina-colada.png",
+    "ingredients": "白朗姆酒 50 ml；菠萝汁 90 ml；甜椰浆 cream of coconut 30 ml；碎冰约 100 g；菠萝角",
+    "method": "液体与碎冰放入搅拌机打匀，倒入杯中，以菠萝角装饰。"
+  },
+  {
+    "id": "13-blue-hawaii",
+    "name": "蓝色夏威夷",
+    "englishName": "Blue Hawaii",
+    "image": "images/13-blue-hawaii.png",
+    "ingredients": "白朗姆酒 20 ml；伏特加 20 ml；蓝橙酒 15 ml；菠萝汁 90 ml；柠檬汁 15 ml；糖浆 10 ml；菠萝角",
+    "method": "液体加冰摇匀，倒入装冰的飓风杯，以菠萝角装饰。"
+  },
+  {
+    "id": "14-cosmopolitan",
+    "name": "大都会",
+    "englishName": "Cosmopolitan",
+    "image": "images/14-cosmopolitan.png",
+    "ingredients": "柑橘伏特加 40 ml；君度橙酒 15 ml；青柠汁 15 ml；蔓越莓汁 30 ml；橙皮",
+    "method": "液体加冰摇匀，滤入冰镇马天尼杯，挤压橙皮增香。"
+  },
+  {
+    "id": "15-sex-on-the-beach",
+    "name": "性感海滩",
+    "englishName": "Sex on the Beach",
+    "image": "images/15-sex-on-the-beach.png",
+    "ingredients": "伏特加 40 ml；桃味利口酒 20 ml；橙汁 40 ml；蔓越莓汁 40 ml；橙片",
+    "method": "装冰的高球杯中倒入所有液体，轻搅后放橙片。"
+  },
+  {
+    "id": "16-long-island",
+    "name": "长岛冰茶",
+    "englishName": "Long Island Iced Tea",
+    "image": "images/16-long-island.png",
+    "ingredients": "伏特加 15 ml；金酒 15 ml；白朗姆酒 15 ml；龙舌兰 15 ml；橙味利口酒 15 ml；柠檬汁 25 ml；糖浆 15 ml；可乐 60 ml；柠檬片",
+    "method": "除可乐外的液体加冰摇匀，倒入装冰的高球杯，补可乐并轻搅。"
+  },
+  {
+    "id": "17-aperol-spritz",
+    "name": "阿佩罗气泡酒",
+    "englishName": "Aperol Spritz",
+    "image": "images/17-aperol-spritz.png",
+    "ingredients": "普罗塞克起泡酒 90 ml；阿佩罗 60 ml；苏打水 30 ml；橙片",
+    "method": "葡萄酒杯中加冰，倒入所有液体，轻搅并放橙片。"
+  },
+  {
+    "id": "18-mimosa",
+    "name": "含羞草",
+    "englishName": "Mimosa",
+    "image": "images/18-mimosa.png",
+    "ingredients": "橙汁 75 ml；干型起泡酒 75 ml",
+    "method": "冰镇香槟杯中先倒橙汁，再慢慢倒入起泡酒。"
+  },
+  {
+    "id": "19-bellini",
+    "name": "贝里尼",
+    "englishName": "Bellini",
+    "image": "images/19-bellini.png",
+    "ingredients": "白桃果泥 50 ml；普罗塞克起泡酒 100 ml",
+    "method": "杯中加入冰镇白桃果泥，缓慢倒入起泡酒，轻轻拌匀。"
+  },
+  {
+    "id": "20-french-75",
+    "name": "法式75",
+    "englishName": "French 75",
+    "image": "images/20-french-75.png",
+    "ingredients": "金酒 30 ml；柠檬汁 15 ml；糖浆 15 ml；干型起泡酒 60 ml；柠檬皮",
+    "method": "金酒、柠檬汁、糖浆加冰摇匀，滤入香槟杯，补起泡酒并放柠檬皮。"
+  },
+  {
+    "id": "21-tom-collins",
+    "name": "汤姆柯林斯",
+    "englishName": "Tom Collins",
+    "image": "images/21-tom-collins.png",
+    "ingredients": "金酒 45 ml；柠檬汁 30 ml；糖浆 15 ml；苏打水 60 ml；柠檬片、樱桃",
+    "method": "前三项加冰摇匀，滤入装冰的高杯，加苏打水轻搅并装饰。"
+  },
+  {
+    "id": "22-gin-fizz",
+    "name": "金菲士",
+    "englishName": "Gin Fizz",
+    "image": "images/22-gin-fizz.png",
+    "ingredients": "金酒 45 ml；柠檬汁 30 ml；糖浆 10 ml；苏打水 60 ml；柠檬皮",
+    "method": "金酒、柠檬汁和糖浆加冰摇匀，滤入杯中，加入苏打水。"
+  },
+  {
+    "id": "23-paloma",
+    "name": "帕洛玛",
+    "englishName": "Paloma",
+    "image": "images/23-paloma.png",
+    "ingredients": "龙舌兰 50 ml；青柠汁 15 ml；葡萄柚汽水 120 ml；盐少许；葡萄柚片",
+    "method": "杯口蘸盐，杯中加冰，倒入液体轻搅，放葡萄柚片。"
+  },
+  {
+    "id": "24-mai-tai",
+    "name": "迈泰",
+    "englishName": "Mai Tai",
+    "image": "images/24-mai-tai.png",
+    "ingredients": "陈年朗姆酒 60 ml；橙味库拉索 15 ml；青柠汁 30 ml；杏仁糖浆 15 ml；薄荷、青柠角",
+    "method": "液体加冰摇匀，倒入装碎冰的古典杯，以薄荷和青柠角装饰。"
+  },
+  {
+    "id": "25-espresso-martini",
+    "name": "浓缩咖啡马天尼",
+    "englishName": "Espresso Martini",
+    "image": "images/25-espresso-martini.png",
+    "ingredients": "伏特加 50 ml；咖啡利口酒 25 ml；浓缩咖啡 30 ml（冷却）；糖浆 5–10 ml；咖啡豆 3 粒",
+    "method": "液体加冰充分摇匀，双重过滤至冰镇马天尼杯，放三粒咖啡豆。"
+  },
+  {
+    "id": "26-white-russian",
+    "name": "白俄罗斯",
+    "englishName": "White Russian",
+    "image": "images/26-white-russian.png",
+    "ingredients": "伏特加 50 ml；咖啡利口酒 20 ml；淡奶油 30 ml",
+    "method": "古典杯加冰，倒入伏特加和咖啡利口酒，轻轻倒入淡奶油；饮用前搅匀。"
+  },
+  {
+    "id": "27-black-russian",
+    "name": "黑俄罗斯",
+    "englishName": "Black Russian",
+    "image": "images/27-black-russian.png",
+    "ingredients": "伏特加 50 ml；咖啡利口酒 20 ml",
+    "method": "装冰的古典杯中倒入两种酒，轻轻搅匀。"
+  },
+  {
+    "id": "28-manhattan",
+    "name": "曼哈顿",
+    "englishName": "Manhattan",
+    "image": "images/28-manhattan.png",
+    "ingredients": "黑麦威士忌 50 ml；甜红味美思 20 ml；安格式苦精 2 dash；鸡尾酒樱桃",
+    "method": "液体加冰搅拌，滤入冰镇碟形杯，放樱桃。"
+  },
+  {
+    "id": "29-bloody-mary",
+    "name": "血腥玛丽",
+    "englishName": "Bloody Mary",
+    "image": "images/29-bloody-mary.png",
+    "ingredients": "伏特加 45 ml；番茄汁 90 ml；柠檬汁 15 ml；伍斯特酱 2 dash；辣椒酱 1–2 dash；盐、黑胡椒少许；芹菜、柠檬角",
+    "method": "液体和调味料加冰轻柔翻拌，倒入高球杯，以芹菜和柠檬角装饰。"
+  },
+  {
+    "id": "30-sidecar",
+    "name": "边车",
+    "englishName": "Sidecar",
+    "image": "images/30-sidecar.png",
+    "ingredients": "干邑 50 ml；君度橙酒 20 ml；柠檬汁 20 ml；白糖少许（可选杯口）；橙皮",
+    "method": "可先制作糖边；液体加冰摇匀，滤入冰镇碟形杯，以橙皮装饰。"
+  }
+]

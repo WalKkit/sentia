@@ -1,0 +1,177 @@
+[
+  {
+    "kind": "glasses",
+    "file": "coupe.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [315, 328, 937, 1032]
+  },
+  {
+    "kind": "glasses",
+    "file": "flute.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [503, 322, 751, 1048]
+  },
+  {
+    "kind": "glasses",
+    "file": "hurricane.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [463, 327, 787, 1080]
+  },
+  {
+    "kind": "glasses",
+    "file": "margarita.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [363, 304, 889, 1039]
+  },
+  {
+    "kind": "glasses",
+    "file": "martini.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [327, 319, 927, 1072]
+  },
+  {
+    "kind": "glasses",
+    "file": "rocks.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [274, 298, 974, 1069]
+  },
+  {
+    "kind": "ice",
+    "file": "ball.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [357, 515, 893, 1061]
+  },
+  {
+    "kind": "ice",
+    "file": "crushed.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [314, 638, 940, 961]
+  },
+  {
+    "kind": "ice",
+    "file": "five-cubes.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [315, 492, 928, 926]
+  },
+  {
+    "kind": "ice",
+    "file": "large-cube.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [311, 426, 940, 1052]
+  },
+  {
+    "kind": "ice",
+    "file": "long-block.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [443, 507, 828, 1005]
+  },
+  {
+    "kind": "ice",
+    "file": "three-cubes.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [399, 582, 855, 1011]
+  },
+  {
+    "kind": "garnishes",
+    "file": "cherry.png",
+    "width": 1262,
+    "height": 1246,
+    "bounds": [392, 25, 598, 377]
+  },
+  {
+    "kind": "garnishes",
+    "file": "grapefruit.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [597, 223, 944, 507]
+  },
+  {
+    "kind": "garnishes",
+    "file": "lemon-peel.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [595, 116, 836, 270]
+  },
+  {
+    "kind": "garnishes",
+    "file": "lemon.png",
+    "width": 1262,
+    "height": 1246,
+    "bounds": [521, 79, 879, 414]
+  },
+  {
+    "kind": "garnishes",
+    "file": "lime.png",
+    "width": 1369,
+    "height": 1149,
+    "bounds": [700, 32, 1135, 355]
+  },
+  {
+    "kind": "garnishes",
+    "file": "mint.png",
+    "width": 1266,
+    "height": 1243,
+    "bounds": [246, 57, 563, 323]
+  },
+  {
+    "kind": "garnishes",
+    "file": "olive.png",
+    "width": 1236,
+    "height": 1273,
+    "bounds": [556, 78, 884, 556]
+  },
+  {
+    "kind": "garnishes",
+    "file": "orange-peel.png",
+    "width": 1340,
+    "height": 1174,
+    "bounds": [688, 62, 1044, 288]
+  },
+  {
+    "kind": "garnishes",
+    "file": "peach.png",
+    "width": 1059,
+    "height": 1486,
+    "bounds": [541, 67, 818, 326]
+  },
+  {
+    "kind": "garnishes",
+    "file": "pineapple.png",
+    "width": 1153,
+    "height": 1364,
+    "bounds": [634, 60, 949, 373]
+  },
+  {
+    "kind": "garnishes",
+    "file": "sugar-rim.png",
+    "width": 1254,
+    "height": 1254,
+    "bounds": [314, 404, 888, 506]
+  },
+  {
+    "kind": "garnishes",
+    "file": "two-berries.png",
+    "width": 1153,
+    "height": 1364,
+    "bounds": [579, 109, 1000, 316]
+  },
+  {
+    "kind": "garnishes",
+    "file": "two-cherries.png",
+    "width": 1243,
+    "height": 1266,
+    "bounds": [155, 211, 409, 532]
+  }
+]

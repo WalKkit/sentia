@@ -1,0 +1,137 @@
+import "server-only";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import {
+  initialMenu,
+  initialPricing,
+  type MenuItem,
+  menuVersion,
+  type Pricing,
+  replaceScreenshotMenu,
+} from "./catalog";
+import { diyVersion, initialDiyMaterials } from "./materials";
+import type { CustomDrink, Order } from "./orders";
+
+export type Draft = {
+  id: string;
+  customer: string;
+  expiresAt: number;
+  revision: number;
+  cost: number;
+  price: number;
+  alcoholMl: number;
+  tags: string[];
+  custom: CustomDrink;
+};
+
+export type Tavern = {
+  menuVersion?: string;
+  diyVersion?: string;
+  menu: MenuItem[];
+  pricing: Pricing;
+  revision: number;
+  orders: Order[];
+  drafts: Draft[];
+};
+
+const directory = join(process.cwd(), ".sentia");
+const filename = join(directory, "tavern.json");
+
+export function readTavern(): Tavern {
+  if (existsSync(filename)) {
+    const data = JSON.parse(readFileSync(filename, "utf8")) as Tavern;
+    if (data.menuVersion !== menuVersion) {
+      data.menu = replaceScreenshotMenu(data.menu);
+      data.menuVersion = menuVersion;
+    }
+    if (data.diyVersion !== diyVersion) {
+      data.pricing.materials = initialDiyMaterials.map((item) => {
+        const old = [...data.pricing.bases, ...data.pricing.mixers].find(
+          (entry) => entry.id === item.id,
+        );
+        return old
+          ? {
+              ...item,
+              referenceAmount: old.ml,
+              referenceCost: old.cost,
+              available: old.available,
+              abv: old.abv,
+            }
+          : { ...item };
+      });
+      data.diyVersion = diyVersion;
+      data.revision++;
+      data.drafts = [];
+    }
+    return data;
+  }
+  return {
+    menuVersion,
+    diyVersion,
+    menu: structuredClone(initialMenu),
+    pricing: structuredClone(initialPricing),
+    revision: 0,
+    orders: [],
+    drafts: [],
+  };
+}
+
+// 本地演示由一个 Next.js 进程写入。读、修改与原子替换在同一个同步步骤完成。
+export function editTavern<T>(edit: (data: Tavern) => T): T {
+  const data = readTavern();
+  const result = edit(data);
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  const temporary = `${filename}.tmp`;
+  writeFileSync(temporary, JSON.stringify(data), { mode: 0o600 });
+  renameSync(temporary, filename);
+  return result;
+}
+
+function staffKey() {
+  const configured = process.env.SENTIA_BAR_KEY?.trim();
+  if (configured) return configured;
+  const path = join(directory, "bar-key");
+  mkdirSync(directory, { recursive: true, mode: 0o700 });
+  if (!existsSync(path)) {
+    try {
+      writeFileSync(path, `${randomBytes(9).toString("base64url")}\n`, {
+        flag: "wx",
+        mode: 0o600,
+      });
+    } catch (error) {
+      if (
+        !(error instanceof Error && "code" in error && error.code === "EEXIST")
+      )
+        throw error;
+    }
+  }
+  return readFileSync(path, "utf8").trim();
+}
+
+function sameSecret(left: string, right: string) {
+  const a = Buffer.from(left);
+  const b = Buffer.from(right);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+export function checkStaffKey(key: string) {
+  return sameSecret(key, staffKey());
+}
+
+export function staffToken() {
+  return createHmac("sha256", staffKey())
+    .update("sentia-bar-session")
+    .digest("hex");
+}
+
+export function isStaff(token?: string) {
+  const expected = staffToken();
+  return token ? sameSecret(token, expected) : false;
+}

@@ -14,16 +14,16 @@
 
 **目标**：复用现有工程，准备最少验证工具。
 
-- [ ] T001 在 `package.json`、`scripts/test-unit.mjs`、`tsconfig.test.json` 配置计划要求的 `test:unit`：编译纯逻辑后使用 Node 内置测试运行器，临时产物加入 `.gitignore`；保留现有 lint、类型检查与依赖锁定，不新增测试框架。
-- [ ] T002 在 `specs/001-mood-mixology/validation.md` 建立验收记录，列出 SC-001 至 SC-007、命令与浏览器证据位置，初始状态全部记为未执行；记录当前 Requesty 配置是否齐备而不输出值。
+- [X] T001 在 `package.json`、`scripts/test-unit.mjs`、`tsconfig.test.json` 配置计划要求的 `test:unit`：编译纯逻辑后使用 Node 内置测试运行器，临时产物加入 `.gitignore`；保留现有 lint、类型检查与依赖锁定，不新增测试框架。
+- [X] T002 在 `specs/001-mood-mixology/validation.md` 建立验收记录，列出 SC-001 至 SC-007、命令与浏览器证据位置，初始状态全部记为未执行；记录当前 Requesty 配置是否齐备而不输出值。
 
 ## 阶段二：共同基础
 
 **目标**：提供共享类型、素材及服务端连接；完成本阶段后进入故事开发。
 
-- [ ] T003 在 `lib/mixology/types.ts` 定义共享实体与枚举，逐字段落实 [data-model.md](data-model.md) 的 Answers.mood、Answers.context、Answers.taste、Answers.strength、Drink.id、Drink.tasteTags、Drink.strength、Drink.alcoholFreeAdaptation、Drink.style、RecommendationBatch.id、RecommendationBatch.answersSnapshot、RecommendationBatch.items、RecommendationBatch.source、RecommendationBatch.createdAt、Artwork.drinkId、Artwork.glass、Artwork.base、Artwork.fruit、Artwork.decoration、Artwork.name、Artwork.message、Artwork.nameInitialized、Artwork.revision、Artwork.lastExportedRevision、Progress.schemaVersion、Progress.adultConfirmed、Progress.stage、Progress.answers、Progress.batches、Progress.artwork、Progress.lastModifiedAt；运行时约束在后续任务落实，不能只依赖类型。
+- [X] T003 在 `lib/mixology/types.ts` 定义共享实体与枚举，逐字段落实 [data-model.md](data-model.md) 的 Answers.mood、Answers.context、Answers.taste、Answers.strength、Drink.id、Drink.tasteTags、Drink.strength、Drink.alcoholFreeAdaptation、Drink.style、RecommendationBatch.id、RecommendationBatch.answersSnapshot、RecommendationBatch.items、RecommendationBatch.source、RecommendationBatch.createdAt、Artwork.drinkId、Artwork.glass、Artwork.base、Artwork.fruit、Artwork.decoration、Artwork.name、Artwork.message、Artwork.nameInitialized、Artwork.revision、Artwork.lastExportedRevision、Progress.schemaVersion、Progress.adultConfirmed、Progress.stage、Progress.answers、Progress.batches、Progress.artwork、Progress.lastModifiedAt；运行时约束在后续任务落实，不能只依赖类型。
 - [ ] T004 [P] 准备 `public/mixology/` 中圆润中文字体、兔子和胡萝卜头像、背景元素、四种杯型及各装饰的分层素材，创建 `public/mixology/manifest.json` 与 `docs/design-reference/assets.md` 记录文件、授权或生成来源、杯型裁切及锚点；对照已确认图片，禁止用通用图标代替核心清透饮品。
-- [ ] T005 [P] 在 `lib/requesty/env.ts`、`lib/requesty/client.ts` 实现计划中的服务端专用 Requesty 请求、固定地址、配置读取、响应解析、30 秒超时与脱敏错误；只复用 `.env.example` 的空模板，不读取或覆盖密钥内容、不新增 AI SDK、不自动重试。
+- [X] T005 [P] 在 `lib/requesty/env.ts`、`lib/requesty/client.ts` 实现计划中的服务端专用 Requesty 请求、固定地址、配置读取、响应解析、30 秒超时与脱敏错误；只复用 `.env.example` 的空模板，不读取或覆盖密钥内容、不新增 AI SDK、不自动重试。
 - [ ] T006 在 `app/globals.css`、`app/layout.tsx` 接入 T004 字体和公共视觉变量，统一细小圆润字体、奶油粉和豆沙粉色调，确保素材与字体同源可供导出使用。
 
 **检查点**：基础文件可被故事使用，业务功能仍未宣告完成。
@@ -36,17 +36,17 @@
 
 ### 核心测试
 
-- [ ] T007 [P] [US1] 在 `tests/unit/recommendations.test.ts` 先编写筛选、24 组偏好覆盖、唯一 ID、非法结果、备用强度及耗尽分支测试，包含 `contracts/api.md` 推荐输入输出校验；确认失败后实施，不启动真实网络集成测试。
-- [ ] T008 [P] [US1] 在 `tests/unit/recommendation-session.test.ts` 编写答案快照、10 秒备用、30 秒终止、重试及旧响应丢弃的纯逻辑测试，确保选备用或修改答案后旧响应无效。
+- [X] T007 [P] [US1] 在 `tests/unit/recommendations.test.ts` 先编写筛选、24 组偏好覆盖、唯一 ID、非法结果、备用强度及耗尽分支测试，包含 `contracts/api.md` 推荐输入输出校验；确认失败后实施，不启动真实网络集成测试。
+- [X] T008 [P] [US1] 在 `tests/unit/recommendation-session.test.ts` 编写答案快照、10 秒备用、30 秒终止、重试及旧响应丢弃的纯逻辑测试，确保选备用或修改答案后旧响应无效。
 
 ### 实现
 
 - [ ] T009 [US1] 在 `lib/mixology/drinks.ts`、`lib/mixology/questions.ts` 填充已审核饮品库与固定四题，关联 T004 素材；依据 [data-model.md](data-model.md) 的 Drink.id、Drink.tasteTags、Drink.strength、Drink.alcoholFreeAdaptation、Drink.style 与 Answers.mood、Answers.context、Answers.taste、Answers.strength 落实内容约束和完整组合覆盖，状态与心情不改变强度。
-- [ ] T010 [US1] 在 `lib/mixology/recommendations.ts`、`lib/mixology/recommendation-validation.ts` 实现筛选、已见排除、耗尽、备用排序与输入输出校验；落实 [data-model.md](data-model.md) 的 RecommendationBatch.items、RecommendationBatch.source、RecommendationBatch.answersSnapshot 及 Answers 四个枚举字段，逐一拒绝非法 ID、重复、数量不符及不符合偏好的结果。
-- [ ] T011 [US1] 在 `app/api/recommendations/route.ts`、`lib/requesty/recommendation-prompt.ts` 接入 T005/T010，按 `contracts/api.md` 返回成功、耗尽及稳定错误码；限制请求大小，模型只能从合格 ID 中选择，校验理由禁止心理分析、情绪治疗承诺、劝酒及工作学习时饮酒暗示，失败回退而非直接透传。
-- [ ] T012 [US1] 在 `lib/mixology/recommendation-session.ts` 实现请求序号、计时、取消与重试、批次保留；落实 [data-model.md](data-model.md) 的 RecommendationBatch.id、RecommendationBatch.createdAt、RecommendationBatch.answersSnapshot、RecommendationBatch.source，迟到响应不得改变用户新选择。
+- [X] T010 [US1] 在 `lib/mixology/recommendations.ts`、`lib/mixology/recommendation-validation.ts` 实现筛选、已见排除、耗尽、备用排序与输入输出校验；落实 [data-model.md](data-model.md) 的 RecommendationBatch.items、RecommendationBatch.source、RecommendationBatch.answersSnapshot 及 Answers 四个枚举字段，逐一拒绝非法 ID、重复、数量不符及不符合偏好的结果。
+- [X] T011 [US1] 在 `app/api/recommendations/route.ts`、`lib/requesty/recommendation-prompt.ts` 接入 T005/T010，按 `contracts/api.md` 返回成功、耗尽及稳定错误码；限制请求大小，模型只能从合格 ID 中选择，校验理由禁止心理分析、情绪治疗承诺、劝酒及工作学习时饮酒暗示，失败回退而非直接透传。
+- [X] T012 [US1] 在 `lib/mixology/recommendation-session.ts` 实现请求序号、计时、取消与重试、批次保留；落实 [data-model.md](data-model.md) 的 RecommendationBatch.id、RecommendationBatch.createdAt、RecommendationBatch.answersSnapshot、RecommendationBatch.source，迟到响应不得改变用户新选择。
 - [ ] T013 [US1] 在 `components/mixology/conversation.tsx`、`components/mixology/recommendations.tsx` 实现开场成年门槛、指定文案、心情优先四题、两列选项、对话内三款推荐、已有推荐回看与备用提示；按 `spec.md` FR-001 至 FR-006 和 FR-015 展示，不增加自由聊天。
-- [ ] T014 [US1] 在 `components/mixology/experience.tsx`、`app/page.tsx` 组装 T012/T013，支持修改答案时保留其他答案及批次；落实 [data-model.md](data-model.md) 的 Progress.adultConfirmed、Progress.answers、Progress.batches、Progress.stage，选中饮品后交付明确的当前饮品状态供 US2 使用。
+- [X] T014 [US1] 在 `components/mixology/experience.tsx`、`app/page.tsx` 组装 T012/T013，支持修改答案时保留其他答案及批次；落实 [data-model.md](data-model.md) 的 Progress.adultConfirmed、Progress.answers、Progress.batches、Progress.stage，选中饮品后交付明确的当前饮品状态供 US2 使用。
 - [ ] T015 [US1] 运行本故事核心单测并在内置浏览器实操成年门槛、四题、三款推荐、换组、回看、耗尽及备用；填写 `specs/001-mood-mixology/validation.md`，区分真实 Requesty 成功与备用成功，失败必须修复后再勾选。
 
 ## 阶段四：US2 — 创作并保存个人作品卡（P1）
@@ -62,7 +62,7 @@
 
 ### 实现
 
-- [ ] T018 [US2] 在 `lib/mixology/artwork.ts`、`lib/mixology/text.ts` 实现作品初始化、装扮与文本修改、字素簇计数；落实 [data-model.md](data-model.md) 的 Artwork.drinkId、Artwork.glass、Artwork.base、Artwork.fruit、Artwork.decoration、Artwork.name、Artwork.message、Artwork.nameInitialized、Artwork.revision，保留合法空值。
+- [X] T018 [US2] 在 `lib/mixology/artwork.ts`、`lib/mixology/text.ts` 实现作品初始化、装扮与文本修改、字素簇计数；落实 [data-model.md](data-model.md) 的 Artwork.drinkId、Artwork.glass、Artwork.base、Artwork.fruit、Artwork.decoration、Artwork.name、Artwork.message、Artwork.nameInitialized、Artwork.revision，保留合法空值。
 - [ ] T019 [US2] 在 `lib/mixology/render-artwork.ts` 依据 T004 锚点与裁切实现分层清透饮品和固定纸签构图，字体素材加载完成后再绘制；只接收 [data-model.md](data-model.md) 定义的 Artwork 外观字段及 Artwork.name、Artwork.message，不接收 Progress，空文字保留纸签。
 - [ ] T020 [US2] 在 `lib/mixology/names.ts`、`lib/requesty/name-prompt.ts`、`app/api/names/route.ts` 实现命名输入输出校验、Requesty 调用及本地备用名；按 `contracts/api.md` 限制 previousNames，依据 [data-model.md](data-model.md) 的 Artwork.name、Artwork.nameInitialized 控制首次生成及清空保护，不上传心情文字。
 - [ ] T021 [US2] 在 `components/mixology/decorate.tsx`、`components/mixology/text-editor.tsx` 实现四类单选、立即更新与简短动画、下一步文字编辑、换名和清空；落实 [data-model.md](data-model.md) 的 Artwork.glass、Artwork.base、Artwork.fruit、Artwork.decoration、Artwork.name、Artwork.message，按参考图呈现大幅饮品与底部操作区。

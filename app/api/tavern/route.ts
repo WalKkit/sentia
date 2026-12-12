@@ -1,0 +1,643 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { networkInterfaces } from "node:os";
+import { type NextRequest, NextResponse } from "next/server";
+import QRCode from "qrcode";
+import { readInput } from "@/lib/requesty/http";
+import {
+  chatWithZhizhi,
+  reviewBuild,
+  suggestRecipe,
+  tavernPreference,
+} from "@/lib/tavern/ai";
+import {
+  type Build,
+  feedbackTags,
+  garnishOptions,
+  glassOptions,
+  iceOptions,
+  quoteBuild,
+  tables,
+} from "@/lib/tavern/catalog";
+import { chatOptions } from "@/lib/tavern/chat";
+import { DiyError } from "@/lib/tavern/diy";
+import {
+  guestOrders,
+  moveOrder,
+  type OrderItem,
+  type Status,
+} from "@/lib/tavern/orders";
+import {
+  checkStaffKey,
+  editTavern,
+  isStaff,
+  readTavern,
+  staffToken,
+  type Tavern,
+} from "@/lib/tavern/store";
+
+const guestCookie = "sentia_guest";
+const staffCookie = "sentia_staff";
+const noCache = { "Cache-Control": "no-store" };
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+class InputError extends Error {}
+
+function invalid(message = "请检查输入后重试。"): never {
+  throw new InputError(message);
+}
+
+function obj(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) invalid();
+  return value as Record<string, unknown>;
+}
+
+function short(value: unknown, max: number) {
+  if (typeof value !== "string" || value.length > max) invalid();
+  return value.trim();
+}
+
+function integer(value: unknown, min: number, max: number) {
+  if (
+    typeof value !== "number" ||
+    !Number.isInteger(value) ||
+    value < min ||
+    value > max
+  )
+    invalid();
+  return value;
+}
+
+function numberWithin(value: unknown, min: number, max: number) {
+  if (
+    typeof value !== "number" ||
+    !Number.isFinite(value) ||
+    value < min ||
+    value > max
+  )
+    invalid();
+  return value;
+}
+
+function oneOf<T extends string>(value: unknown, choices: readonly T[]): T {
+  const selected = choices.find((option) => option === value);
+  if (selected === undefined) invalid();
+  return selected;
+}
+
+function respond(data: unknown, status = 200) {
+  return NextResponse.json(data, { status, headers: noCache });
+}
+
+function fail(error: unknown) {
+  if (
+    error instanceof InputError ||
+    error instanceof DiyError ||
+    (error instanceof Error &&
+      (error.message === "INVALID_INPUT" ||
+        /^(有材料|当前杯型|该订单已更新)/.test(error.message)))
+  ) {
+    return respond(
+      {
+        message:
+          error instanceof InputError || error.message !== "INVALID_INPUT"
+            ? error.message
+            : "请检查输入后重试。",
+      },
+      400,
+    );
+  }
+  console.error("Sentia 酒馆请求失败", error);
+  return respond({ message: "酒馆服务暂时不可用，请重试。" }, 500);
+}
+
+function tableOrigin(request: NextRequest) {
+  const configured = process.env.SENTIA_TABLE_ORIGIN?.trim();
+  if (configured) return new URL(configured).origin;
+  const requested = request.headers.get("host");
+  const url = new URL(request.nextUrl.origin);
+  if (requested && /^[\w.:[\]-]+$/.test(requested)) url.host = requested;
+  if (["localhost", "127.0.0.1", "0.0.0.0"].includes(url.hostname)) {
+    const addresses = Object.values(networkInterfaces())
+      .flat()
+      .filter(
+        (address) => address && address.family === "IPv4" && !address.internal,
+      );
+    const lan = addresses.find(
+      (address) =>
+        address &&
+        /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(address.address),
+    );
+    if (lan) url.hostname = lan.address;
+  }
+  return url.origin;
+}
+
+function guestView(tavern: Tavern, customer: string) {
+  const { pricing } = tavern;
+  const ingredient = ({
+    id,
+    label,
+    ml,
+    color,
+    available,
+  }: Tavern["pricing"]["bases"][number]) => ({
+    id,
+    label,
+    ml,
+    color,
+    available,
+  });
+  return {
+    menu: tavern.menu.filter((item) => item.available),
+    options: {
+      materials: pricing.materials.map(
+        ({ referenceCost: _cost, abv: _abv, ...item }) => item,
+      ),
+      bases: pricing.bases.map(ingredient),
+      mixers: pricing.mixers.map(ingredient),
+      glasses: pricing.glasses,
+      ice: iceOptions.filter((name) => pricing.ice[name] !== null),
+      garnishes: garnishOptions.filter(
+        (name) => pricing.garnishes[name] !== null,
+      ),
+    },
+    orders: guestOrders(tavern.orders, customer),
+  };
+}
+
+function session(
+  request: NextRequest,
+  response: NextResponse,
+  name: string,
+  value: string,
+  maxAge: number,
+) {
+  const secure =
+    request.nextUrl.protocol === "https:" ||
+    request.headers.get("x-forwarded-proto") === "https";
+  response.cookies.set(name, value, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure,
+    path: "/",
+    maxAge,
+  });
+  return response;
+}
+
+export async function GET(request: NextRequest) {
+  try {
+    const kind = request.nextUrl.searchParams.get("view");
+    if (kind === "qr" || kind === "bar") {
+      if (!isStaff(request.cookies.get(staffCookie)?.value))
+        return respond({ message: "请先登录吧台。" }, 401);
+      if (kind === "qr") {
+        const table = oneOf(request.nextUrl.searchParams.get("table"), tables);
+        const svg = await QRCode.toString(
+          `${tableOrigin(request)}/table/${table}`,
+          {
+            type: "svg",
+            margin: 2,
+            width: 240,
+            errorCorrectionLevel: "M",
+          },
+        );
+        return new NextResponse(svg, {
+          headers: { ...noCache, "Content-Type": "image/svg+xml" },
+        });
+      }
+      const { menu, pricing, orders } = readTavern();
+      return respond({
+        menu,
+        pricing,
+        orders: orders.map(({ id, table, placedAt, status, items }) => ({
+          id,
+          table,
+          placedAt,
+          status,
+          items: items.map(({ id: itemId, name, price, cost, custom }) => ({
+            id: itemId,
+            name,
+            price,
+            cost,
+            custom,
+          })),
+        })),
+        tableOrigin: tableOrigin(request),
+      });
+    }
+    const known = request.cookies.get(guestCookie)?.value;
+    if (known && uuid.test(known))
+      return respond(guestView(readTavern(), known));
+    const customer = randomUUID();
+    return session(
+      request,
+      respond(guestView(readTavern(), customer)),
+      guestCookie,
+      customer,
+      365 * 86400,
+    );
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+function buildInput(input: unknown): Build {
+  const raw = obj(input);
+  if (
+    raw.ingredients !== undefined &&
+    (!Array.isArray(raw.ingredients) || raw.ingredients.length > 10)
+  )
+    invalid("最多选择 10 种材料。");
+  return {
+    ingredients:
+      raw.ingredients === undefined
+        ? undefined
+        : (raw.ingredients as unknown[]).map((id) => short(id, 60)),
+    base: short(raw.base ?? "", 30),
+    mixer: short(raw.mixer ?? "", 30),
+    glass: oneOf(raw.glass, glassOptions),
+    ice: oneOf(raw.ice, iceOptions),
+    garnish: oneOf(raw.garnish, garnishOptions),
+  };
+}
+
+function updateBar(action: string, input: Record<string, unknown>) {
+  return editTavern((data) => {
+    if (action === "status") {
+      const next = oneOf<Status>(input.status, [
+        "accepted",
+        "served",
+        "cancelled",
+      ]);
+      const order = data.orders.find((entry) => entry.id === input.id);
+      if (!order) invalid("订单不存在。");
+      moveOrder(order, next, new Date().toISOString());
+    } else if (action === "menu") {
+      const drink = data.menu.find((entry) => entry.id === input.id);
+      if (!drink || typeof input.available !== "boolean") invalid();
+      drink.price = integer(input.price, 100, 100_000);
+      drink.available = input.available;
+      drink.alcoholMl =
+        input.alcoholMl === null ? null : numberWithin(input.alcoholMl, 0, 100);
+    } else if (action === "pricing") {
+      data.pricing.markup = numberWithin(input.markup, 1, 10);
+      data.pricing.minimum = integer(input.minimum, 0, 100_000);
+      data.revision++;
+    } else if (action === "ingredient") {
+      const group = oneOf(input.group, ["bases", "mixers"]);
+      const ingredient = data.pricing[group].find(
+        (entry) => entry.id === input.id,
+      );
+      if (!ingredient || typeof input.available !== "boolean") invalid();
+      ingredient.cost = integer(input.cost, 0, 50_000);
+      ingredient.available = input.available;
+      ingredient.abv = numberWithin(input.abv, 0, 80);
+      data.revision++;
+      const current = data.pricing.materials.find(
+        (item) => item.id === ingredient.id,
+      );
+      if (current) {
+        current.referenceAmount = ingredient.ml;
+        current.referenceCost = ingredient.cost;
+        current.available = ingredient.available;
+        current.abv = ingredient.abv;
+      }
+    } else if (action === "diy-material") {
+      const item = data.pricing.materials.find(
+        (entry) => entry.id === input.id,
+      );
+      if (!item || typeof input.available !== "boolean") invalid();
+      item.referenceCost = integer(input.cost, 0, 50_000);
+      item.abv = numberWithin(input.abv, 0, 80);
+      if (item.group !== "base" && item.group !== "flavor" && item.abv !== 0)
+        invalid("此材料按无酒精原料管理。");
+      item.available = input.available;
+      const old = [...data.pricing.bases, ...data.pricing.mixers].find(
+        (entry) => entry.id === item.id,
+      );
+      if (old) {
+        old.cost = Math.round(
+          (item.referenceCost * old.ml) / item.referenceAmount,
+        );
+        old.available = item.available;
+        old.abv = item.abv;
+      }
+      data.revision++;
+    } else if (action === "material") {
+      const group = oneOf(input.group, ["glasses", "ice", "garnishes"]);
+      if (group === "glasses") {
+        if (typeof input.available !== "boolean") invalid();
+        data.pricing.glasses[oneOf(input.id, glassOptions)] = input.available;
+      } else if (group === "ice") {
+        data.pricing.ice[oneOf(input.id, iceOptions)] =
+          input.cost === null ? null : integer(input.cost, 0, 50_000);
+        data.pricing.ice.不放 = 0;
+      } else {
+        data.pricing.garnishes[oneOf(input.id, garnishOptions)] =
+          input.cost === null ? null : integer(input.cost, 0, 50_000);
+        data.pricing.garnishes.不放 = 0;
+      }
+      data.revision++;
+    } else invalid();
+    return { ok: true };
+  });
+}
+
+function placeOrder(input: Record<string, unknown>, customer: string) {
+  const table = oneOf(input.table, tables);
+  const requestId = short(input.requestId, 36);
+  if (!uuid.test(requestId)) invalid();
+  const lines = input.lines;
+  if (!Array.isArray(lines) || !lines.length || lines.length > 12)
+    invalid("请先选择饮品。");
+  return editTavern((data) => {
+    const previous = data.orders.find(
+      (order) => order.customer === customer && order.requestId === requestId,
+    );
+    if (previous) return { id: previous.id };
+    const items: OrderItem[] = [];
+    const usedDrafts = new Set<string>();
+    for (const raw of lines) {
+      const line = obj(raw);
+      if (line.kind === "menu") {
+        const drink = data.menu.find(
+          (entry) => entry.id === line.id && entry.available,
+        );
+        if (!drink) invalid("有酒款已售罄，请刷新酒单。");
+        if (drink.price !== line.price)
+          invalid("有酒款价格已更新，请从酒单重新加入。");
+        const count = integer(line.quantity, 1, 12);
+        for (let i = 0; i < count; i++) {
+          items.push({
+            id: randomUUID(),
+            drinker: customer,
+            claimCode: randomBytes(16).toString("hex"),
+            kind: "menu",
+            menuId: drink.id,
+            name: drink.name,
+            image: drink.image,
+            tags: drink.tags,
+            price: drink.price,
+            alcoholMl: drink.alcoholMl,
+          });
+        }
+      } else if (line.kind === "custom") {
+        const draft = data.drafts.find(
+          (entry) => entry.id === line.id && entry.customer === customer,
+        );
+        if (
+          !draft ||
+          draft.expiresAt <= Date.now() ||
+          draft.revision !== data.revision ||
+          usedDrafts.has(draft.id)
+        )
+          invalid("自调酒报价已失效，请重新生成。");
+        usedDrafts.add(draft.id);
+        items.push({
+          id: randomUUID(),
+          drinker: customer,
+          claimCode: randomBytes(16).toString("hex"),
+          kind: "custom",
+          name: draft.custom.review.name,
+          tags: draft.tags,
+          price: draft.price,
+          cost: draft.cost,
+          alcoholMl: draft.alcoholMl,
+          custom: draft.custom,
+        });
+      } else invalid();
+    }
+    if (items.length > 12) invalid("一笔订单最多提交 12 杯。");
+    data.drafts = data.drafts.filter(
+      (entry) => !usedDrafts.has(entry.id) && entry.expiresAt > Date.now(),
+    );
+    const id = randomUUID();
+    data.orders.push({
+      id,
+      table,
+      requestId,
+      customer,
+      placedAt: new Date().toISOString(),
+      status: "pending",
+      items,
+    });
+    return { id };
+  });
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const input = obj(await readInput(request));
+    const action = short(input.action, 25);
+    if (action === "login") {
+      if (!checkStaffKey(short(input.key, 256)))
+        return respond({ message: "吧台密钥不正确。" }, 401);
+      return session(
+        request,
+        respond({ ok: true }),
+        staffCookie,
+        staffToken(),
+        12 * 3600,
+      );
+    }
+    if (
+      [
+        "status",
+        "menu",
+        "pricing",
+        "ingredient",
+        "diy-material",
+        "material",
+        "logout",
+      ].includes(action)
+    ) {
+      if (!isStaff(request.cookies.get(staffCookie)?.value))
+        return respond({ message: "请先登录吧台。" }, 401);
+      if (action === "logout")
+        return session(request, respond({ ok: true }), staffCookie, "", 0);
+      return respond(updateBar(action, input));
+    }
+    const customer = request.cookies.get(guestCookie)?.value;
+    if (!customer || !uuid.test(customer))
+      return respond({ message: "请刷新页面后重试。" }, 401);
+    if (action === "order") return respond(placeOrder(input, customer));
+    if (action === "recommend" || action === "chat") {
+      const { menu, orders } = readTavern();
+      const tastings = guestOrders(orders, customer)
+        .flatMap((order) => order.items)
+        .flatMap((item) =>
+          item.mine && item.rating
+            ? [
+                {
+                  name: item.name,
+                  menuId: item.menuId,
+                  tags: item.tags,
+                  rating: item.rating,
+                },
+              ]
+            : [],
+        )
+        .sort((a, b) => b.rating.at.localeCompare(a.rating.at))
+        .slice(0, 24);
+      if (action === "recommend") {
+        return respond(
+          await tavernPreference(menu, tastings, short(input.cue ?? "", 120)),
+        );
+      }
+
+      if (
+        !Array.isArray(input.turns) ||
+        !input.turns.length ||
+        input.turns.length > 8
+      )
+        invalid("这段对话无法发送。");
+
+      const turns = input.turns.map((value) => {
+        const turn = obj(value);
+        return {
+          role: oneOf(turn.role, ["assistant", "user"] as const),
+          text: short(turn.text, 360),
+        };
+      });
+      const last = turns.at(-1);
+      if (last?.role !== "user" || !last.text)
+        invalid("请输入想和吱吱说的话。");
+
+      const selections = obj(input.choices ?? {});
+      const choices = {
+        mood:
+          selections.mood === undefined
+            ? undefined
+            : oneOf(selections.mood, chatOptions.mood),
+        taste:
+          selections.taste === undefined
+            ? undefined
+            : oneOf(selections.taste, chatOptions.taste),
+        strength:
+          selections.strength === undefined
+            ? undefined
+            : oneOf(selections.strength, chatOptions.strength),
+      };
+
+      return respond(
+        await chatWithZhizhi(
+          menu,
+          tastings,
+          turns,
+          choices,
+          input.guided === true,
+        ),
+      );
+    }
+    if (action === "quote") {
+      const build = buildInput(input.build);
+      const { pricing, revision } = readTavern();
+      const suggestion = build.ingredients
+        ? await suggestRecipe(build, pricing)
+        : null;
+      const quote = suggestion?.quote ?? quoteBuild(build, pricing);
+      const custom = suggestion
+        ? {
+            build,
+            review: suggestion.review,
+            color: "#e6c99d",
+            recipe: suggestion.quote.recipe,
+            lines: suggestion.quote.lines.map(
+              ({ cost: _cost, ...line }) => line,
+            ),
+            method: suggestion.method,
+            warnings: suggestion.quote.warnings,
+          }
+        : await (async () => {
+            const old = quoteBuild(build, pricing);
+            return {
+              build,
+              review: await reviewBuild(old),
+              color: old.mixer.color,
+              recipe: `${old.base.label} ${old.base.ml} ml + ${old.mixer.label} ${old.mixer.ml} ml`,
+            };
+          })();
+      const id = randomUUID();
+      editTavern((data) => {
+        if (data.revision !== revision) invalid("报价规则已更新，请重新生成。");
+        data.drafts = data.drafts.filter(
+          (entry) => entry.expiresAt > Date.now(),
+        );
+        data.drafts.push({
+          id,
+          customer,
+          revision,
+          expiresAt: Date.now() + 30 * 60_000,
+          cost: quote.cost,
+          price: quote.price,
+          alcoholMl: quote.alcoholMl,
+          tags: quote.tags,
+          custom,
+        });
+      });
+      return respond({
+        id,
+        price: quote.price,
+        cost: quote.cost,
+        custom,
+        breakdown: suggestion?.quote.lines,
+        extras: suggestion?.quote.extras,
+      });
+    }
+    if (action === "claim" || action === "rating" || action === "consume") {
+      const result = editTavern((data) => {
+        const order = data.orders.find((entry) =>
+          entry.items.some(
+            (item) =>
+              item.id === input.id ||
+              (action === "claim" &&
+                item.claimCode === input.code &&
+                typeof input.code === "string"),
+          ),
+        );
+        if (!order || order.status === "cancelled")
+          invalid("该杯酒已取消或无法查看。");
+        if (action === "claim") {
+          const item = order.items.find(
+            (entry) =>
+              typeof input.code === "string" && entry.claimCode === input.code,
+          );
+          if (!item || item.rating || item.consumed !== undefined)
+            invalid("这杯酒已经认领或记录过。");
+          item.drinker = customer;
+          delete item.claimCode;
+        } else {
+          const item = order.items.find(
+            (entry) => entry.id === input.id && entry.drinker === customer,
+          );
+          if (!item || order.status !== "served")
+            invalid("吧台出品后即可记录或评分。");
+          if (action === "rating") {
+            const tags = input.tags;
+            if (!Array.isArray(tags) || tags.length > feedbackTags.length)
+              invalid();
+            item.rating = {
+              score: integer(input.score, 1, 5),
+              tags: [...new Set(tags.map((tag) => oneOf(tag, feedbackTags)))],
+              note: short(input.note ?? "", 160),
+              at: new Date().toISOString(),
+            };
+          } else if (input.portions === null) {
+            delete item.consumed;
+          } else {
+            const portions = numberWithin(input.portions, 0, 1);
+            if (portions * 4 !== Math.round(portions * 4))
+              invalid("请选择实际喝掉的份量。");
+            item.consumed = portions;
+          }
+        }
+        return guestView(data, customer);
+      });
+      return respond(result);
+    }
+    invalid();
+  } catch (error) {
+    return fail(error);
+  }
+}

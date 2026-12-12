@@ -41,3 +41,14 @@ yarn-error.log*
 next-env.d.ts
 
 !.env.example
+
+# 本地测试与临时产物
+/.test-build/
+/dist/
+*.log
+*.tmp
+*.swp
+Thumbs.db
+
+# 酒馆版的本地订单与吧台密钥
+/.sentia/

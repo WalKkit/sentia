@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import "./tavern.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Sentia",
-  description: "Sentia 应用起点",
+  title: "Sentia 酒馆",
+  description: "Sentia 鸡尾酒馆的扫码酒单、口味推荐和自调鸡尾酒。",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,59 +1,95 @@
-# 开发起点
+# Sentia 酒馆开发索引
 
-本文件是后续开发的文档起点；必须随开发进度实时更新技术栈、目录、命令和约定。
+## START · 开发前先读
 
-开发前必须阅读并遵守[项目宪章](.specify/memory/constitution.md)，其中规定了 MVP 开发范围、质量门槛与文档要求。
+- 当前产品是面向到店顾客和吧台的酒馆网站。顾客主流程为扫码、查看酒单、下单、等待出品、评分和记录实际饮用量。另有「和吱吱聊」与「自调一杯」。
+- 先读[项目宪章](.specify/memory/constitution.md)，再用下方的功能前缀找代码入口。编写 Next.js 代码前阅读 `node_modules/next/dist/docs/` 的对应指南。业务决策或影响顾客体验的技术选择先与用户对齐。
+- 所有项目文档使用中文。查询外部技术资料时，依次查本地 skill、Context7 和网页。项目采用 Next.js 16.5 App Router、React 19、TypeScript、Tailwind CSS 4、shadcn/ui、lucide-react 与 Biome 2。
 
-## 技术栈
-- Next.js 16.5 App Router、React 19、TypeScript。
-- Tailwind CSS 4、shadcn/ui（base-nova）、lucide-react。
-- Biome 2：格式化、lint 和安全修复；npm 管理依赖。
+## SYNC · 每次更新都同步本文件
 
-## 项目速览
-- `docs/cocktail-collection-flat/`：30 款纯白背景平涂鸡尾酒插画、单杯配方与做法源素材；`public/mixology/drinks/` 保存酒库插画，`public/mixology/recipe-cards/` 保存 30 款 Sentia 手绘风配方卡（含配料用量与口感）；`lib/mixology/classic-cocktails.ts` 将配方数据接入酒库。
-- `specs/001-mood-mixology/`：基于已有需求与最新界面定义生成的中文功能规格及质量清单；当前可进入规划，尚未实现业务功能。`.specify/feature.json` 指向此功能目录。
-- `docs/design-reference/`：2026-12-08 用户确认的森夏对话页与装扮页视觉参考及样式说明；后续设计沿用，仍为静态稿。
-- `docs/requirements.md`：用户已确认的「心情调酒室」第一版需求，包含四题问答、推荐、虚拟装扮、作品卡与七天进度保留规则；当前仅完成需求定义，尚未实现业务功能。
-- `app/`：根布局、全局样式与简单占位首页。
-- `components/ui/`：shadcn 组件；`lib/utils.ts`：样式工具。
-- `.githooks/pre-commit`、`scripts/pre-commit.mjs`：提交检查。
-- `npm run dev` 启动；`npm run build` 构建；`npm run tscheck` 类型检查。
-- `npm run lint` 检查；`npm run lint:fix` 格式化并安全修复。
-- 安装依赖时 `prepare` 注册 Git 钩子。提交自动修复暂存文件并重新暂存，再执行全项目类型检查；部分暂存文件须先完整暂存。
+1. 开发前用功能前缀定位受影响的条目。修改界面、流程、接口、数据、配置或运行命令后，在本次改动里同步更新对应条目。
+2. 每个条目记录**状态、当前行为、主要代码或素材路径**。新增功能分配固定前缀。功能替换、撤下或文件移动时直接修正当前条目，历史细节记入[历史记录](docs/agents-history.md)或相关功能文档。
+3. 结束前核对文档路径和代码，更新 [CHECK · 验证记录](#check) 中受影响的验证结果。按实际使用「已接入」「待验证」「历史保留」等状态，写明具体限制和未完成的检查。
 
-## 注意事项
-- 所有项目文档使用中文，无需关注 npm audit。
-- 外部文档优先查本地 skill；不足时查 Context7；两者无结果才搜索网络。
-- 已使用的 Context7 ID：shadcn/ui `/shadcn-ui/ui`；Biome `/biomejs/biome`。
-- 编写 Next.js 代码前，阅读 `node_modules/next/dist/docs/` 对应指南，关注版本变更与弃用说明。
-- 业务决策或影响效果的技术决策必须先与用户对齐；用易懂的语言比较方案及业务影响，不能只列术语。
-- 当前首页仅用于验证组件与图标，无业务功能。
-- `.specify/`：Spec Kit 配置、规范模板与脚本；`.agents/skills/speckit-*`：上游工作流指令。生成的规格、计划、任务和项目文档必须使用中文。
-- Spec Kit 已按 Codex 集成与 sh 脚本初始化；uv 工具当前安装于 `/tmp/sentia-uv`，临时目录清理后需重新安装。
+## MENU · 酒单、图片与配方
 
-## Supabase
-- 默认 Free 组织中的 `sentia` 项目：`rjriayztlbmtiwdkarso`，新加坡区域（`ap-southeast-1`）。
-- URL：`https://rjriayztlbmtiwdkarso.supabase.co`。
-- 使用固定版本 `@supabase/supabase-js` 2.120.0、`@supabase/ssr` 0.12.7；提交依赖锁文件。
-- `lib/supabase/client.ts`：浏览器客户端；`server.ts`：按请求创建的服务端客户端；`env.ts`：公共配置检查。
-- `lib/supabase/proxy.ts` 与根目录 `proxy.ts` 负责刷新会话 Cookie；服务端客户端使用 Publishable Key，遵守当前用户的 RLS 权限。
-- `.env.local` 保存 `NEXT_PUBLIC_SUPABASE_URL`、`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`，已被 Git 忽略；`.env.example` 为可提交模板。
-- `SECRET_KEY` 留空，手动从项目 Settings > API Keys 复制 Secret key 填入 `.env.local`。禁止使用 `NEXT_PUBLIC_` 前缀，禁止提交或传入浏览器；当前普通客户端不依赖此密钥。
-- `npm run check:supabase` 读取 `.env.local`，验证 Auth 配置接口（需要 Node.js 20.12+ 和网络）。初始化时另通过 MCP 执行 `select 1` 验证数据库；此命令检查 API 连通性，不替代业务表的 RLS 测试。
-- 初始化不创建业务表；后续新增公开表必须启用 RLS 并按业务授权。
-- 已使用 Context7 ID：`/supabase/ssr`；实现依据 Supabase skill 与官方 Next.js SSR 指南。
-- 2026-12-07 验证：云端 `select 1` 返回 1，本地 Publishable Key 请求 Auth 配置接口返回 HTTP 200；lint 与类型检查通过。生产构建受执行环境端口绑定权限限制（Turbopack `Operation not permitted`），未完成。
-- 2026-12-07 再次核验：按用户确认复用现有项目，状态为 `ACTIVE_HEALTHY`；数据库查询 `select 1 as connection_ok` 返回 1，`npm run check:supabase` 返回 HTTP 200，lint 与类型检查通过。确认 `.env.local` 被 Git 忽略且包含 `SECRET_KEY` 模板；前后端客户端无需重复初始化。本次未重新执行生产构建。
-- 若受限执行环境出现 `ENOTFOUND`，需在允许网络访问的环境重新执行连接检查；不能仅凭云端 SQL 成功认定本地连接可用。
+- **已接入。** 默认酒单为 76 条截图配方，同名不同配方分别保留，已移除三叶草俱乐部。截图版酒名、配方及裁切图在详情中展示。吧台可调售价、在售状态和单杯纯酒精量。
+- **页面和样式** · [guest.tsx](components/tavern/guest.tsx)、[ui.tsx](components/tavern/ui.tsx)、[tavern.css](app/tavern.css)。酒单首屏可见价格和加号，加载时显示「正在取酒单」，失败可重试。
+- **目录和来源** · [catalog.ts](lib/tavern/catalog.ts)、[screenshot-menu.json](lib/tavern/screenshot-menu.json)、[酒单 WebP 图片](public/mixology/tavern-menu)、[截图、裁切与配方对应关系](docs/design-reference/tavern-menu/来源.json)。换菜单时通过 `menuVersion` 迁移已保存的经营配置。顾客酒单与推荐只用在售项。
 
-## Requesty 与当前实现计划
-- `specs/001-mood-mixology/plan.md`、`research.md`、`data-model.md`、`contracts/api.md`、`quickstart.md`：已完成规划，尚未实现业务功能。
-- 用户确认 AI 从固定饮品库选三款并写理由、生成名字；10 秒提供备用、30 秒结束请求。作品卡 PNG，手机支持长按保存回退。
-- `.env.example` 与 `.env.local` 已留 `REQUESTY_API_KEY`、`REQUESTY_MODEL` 空模板，由用户填写；仅服务端读取，禁止 NEXT_PUBLIC_ 前缀。计划使用 Requesty Chat Completions HTTP 接口，不增加 AI SDK。
-- Context7 已核实 `/websites/requesty_ai` 和 `/vercel/next.js`；模型未填写，真实 AI 调用尚未验证。后续新增 `test:unit`，当前该命令尚不存在。
+## ORDER · 扫码与顾客点单
 
-- `specs/001-mood-mixology/tasks.md`：已生成 33 项按依赖排序的实施任务，覆盖三个用户故事；尚未开始实施，可进入任务分析或实现。
+- **已接入。** `/table/01` 至 `/table/06` 从桌码带入桌号，`/` 和 `/library` 也进入顾客页面。顾客确认成年后点单。加杯有成功反馈和已选数量，同款 450 毫秒内连点只记一次。手机底部显示杯数、金额和「查看点单」。
+- **入口** · [桌号页](app/table/%5Btable%5D/page.tsx)、[首页](app/page.tsx)、[酒库兼容入口](app/library/page.tsx)、[成年确认](lib/mixology/adult-confirmation.ts)。购物车和提交状态见 [GuestTavern](components/tavern/guest.tsx)。
+- **服务端** · [酒馆 API](app/api/tavern/route.ts) 的 `order` / `placeOrder` 校验桌号、售卖状态、价格和报价，使用请求 ID 处理重试。订单保存下单时的酒款、价格和配方快照。付款沿用店内流程。
 
-## 鸡尾酒配方卡（2026-12-11）
-- 已按用户确认的 Sentia 奶油纸底、玫瑰粉字与手绘饮品插画版式生成 30 张竖版配方卡，包含单杯配料用量、口感说明及“返回酒库 / 选择这款”页脚；样稿莫吉托计入第 1 张。
-- 图片保存在 `public/mixology/recipe-cards/`，本次完成剩余 29 张并与莫吉托样稿合并核对为 30 张；仅生成素材，尚未接入酒库详情页。
+## BAR · 吧台、桌码与经营设置
+
+- **已接入。** `/bar` 通过吧台密钥登录，展示桌码与订单，可确认接单、标记出品或取消。可管理酒款与自调材料的可用性、参考成本、单杯纯酒精量和定价设置。
+- **入口和接口** · [吧台路由](app/bar/page.tsx)、[吧台页面](components/tavern/bar.tsx)、[酒馆 API](app/api/tavern/route.ts) 的吧台视图及 `login`、`status`、`menu`、`pricing`、`diy-material` 等操作。订单状态转换见 [orders.ts](lib/tavern/orders.ts) 的 `moveOrder`，密钥和会话校验见 [store.ts](lib/tavern/store.ts)。
+
+## RATING · 认领、评分与口味画像
+
+- **已接入。** 点单人可分享单杯认领链接。认领人可在出品后打 1–5 分、选风味标签并写短评。顾客页在提交评分后刷新口味画像，推荐使用当前顾客的近期评分。
+- **前端与接口** · [我的记录](components/tavern/journal.tsx)、[顾客页](components/tavern/guest.tsx) 的 `refreshTasteProfile`、[酒馆 API](app/api/tavern/route.ts) 的 `claim`、`rating` 与 `recommend`。AI 画像见 [ai.ts](lib/tavern/ai.ts) 的 `tavernPreference`，本地口味权重见 [orders.ts](lib/tavern/orders.ts) 的 `localPreference`。
+
+## CHAT · 吱吱聊天与推荐
+
+- **已接入。** 吱吱是善解人意的酒馆老板，用短句接话。顾客可自由输入，或用心情、口味、酒感快捷选项找酒。明确只想聊天或休息时接着聊。推荐结合本次要求与评分，最多给三款在售酒，点卡片可看详情。聊天在站内页签间保留，刷新后重新开始。
+- **宠物舞台已接入。** 小九是吱吱的出场形象。打开聊天后循环呼吸，发消息或选择快捷回复时张望，点角色会跃起冒爱心。离开聊天页签停止播放，返回时继续待机。三段动作从绿幕原片提取并统一人物站姿尺度，浏览器用画布播放透明 WebP 帧图。
+- **界面与素材** · [chat.tsx](components/tavern/chat.tsx) 管理气泡、快捷选项、动作触发和回复状态；[chat-pet.tsx](components/tavern/chat-pet.tsx) 负责画布播放；[舞台样式](app/tavern.css)；[角色素材](public/mixology/zhizhi)。
+- **规则与接口** · [chat.ts](lib/tavern/chat.ts) 定义开场及选项；[ai.ts](lib/tavern/ai.ts) 的 `zhizhiPersona` 和 `chatWithZhizhi` 定义人设、候选校验与本地兜底；[酒馆 API](app/api/tavern/route.ts) 的 `chat` 读取顾客近期评分。
+- **模型入口** · [env.ts](lib/requesty/env.ts) 读取服务端配置，[client.ts](lib/requesty/client.ts) 请求模型。优先使用 DeepSeek，默认模型 `deepseek-flash`，未设置 DeepSeek 密钥时兼容旧 Requesty 配置。
+
+## DIY · 自调材料、配比与报价
+
+- **已接入。** 八类共 41 种文字材料，另有杯型、冰块、装饰。手机底部可「请吱吱调配」。吱吱建议用量、命名、调制步骤和风味评分，服务端验算原料成本及售价，生成报价后可加入点单。模型不可用或配方未通过校验时使用本地起始配比。
+- **状态** · 同一桌次切换页签保留选料、出品选项和报价，进行中的报价会继续。调整配方需重新报价，提交订单后清除已使用报价。
+- **前端和素材** · [studio.tsx](components/tavern/studio.tsx)、[顾客页挂载与点单](components/tavern/guest.tsx)、[杯型、冰块与装饰索引](lib/mixology/game-assets.ts)、[装扮素材](public/mixology/game-assets)。此版选项用文字展示。
+- **材料、模型与定价** · [materials.ts](lib/tavern/materials.ts) 定义类别、成本和用量范围；[ai.ts](lib/tavern/ai.ts) 的 `suggestRecipe` 生成配方；[diy.ts](lib/tavern/diy.ts) 校验用量和杯容量并按分算价；[酒馆 API](app/api/tavern/route.ts) 的 `quote` 保存限时草稿。当前参考成本为演示值，吧台可调整。
+
+## JOURNAL · 饮用记录与称号
+
+- **已接入。** 「我的记录」按上海时区和出品日期汇总用户主动填写的实际饮用份量。已知单杯纯酒精量时换算为克，未知时仍计份量。称号由风味反馈或出品的自调作品决定。
+- **入口和规则** · [我的记录](components/tavern/journal.tsx) 展示订单、月记录和称号；[酒馆 API](app/api/tavern/route.ts) 的 `consume` 保存份量；[orders.ts](lib/tavern/orders.ts) 的 `monthlyIntake` 负责统计。
+
+## DATA · 本地持久化与服务端配置
+
+- **当前使用。** [store.ts](lib/tavern/store.ts) 把订单、配置与报价保存在忽略提交的 `.sentia/tavern.json`。单个 Next.js 进程供顾客和吧台共享。顾客身份由浏览器 Cookie 区分，[transport.ts](lib/tavern/transport.ts) 是前端请求与响应类型入口。
+- [环境变量模板](.env.example) 列出模型和吧台配置。密钥用服务端的 `.env.local`，禁止提交、传给浏览器或使用 `NEXT_PUBLIC_` 前缀。吧台未配置密钥时，本地生成 `.sentia/bar-key`。需要指定桌码地址时配置 `SENTIA_TABLE_ORIGIN`。
+- **保留集成。** [Supabase 客户端](lib/supabase)与 [会话代理](proxy.ts) 使用 Publishable Key，遵守 RLS。新增公开表时须启用 RLS 并按业务授权。酒馆业务使用上述本地存储。Supabase 连通性可用 `npm run check:supabase` 验证。
+
+## LEGACY · 历史保留
+
+- 原「心情调酒室」的[页面组件](components/mixology)、[规则和素材索引](lib/mixology)、[规格](specs/001-mood-mixology)、[需求](docs/requirements.md)及[设计参考](docs/design-reference)仍在仓库，当前顾客路由指向酒馆版。旧 [推荐 API](app/api/recommendations/route.ts)和[命名 API](app/api/names/route.ts)保留。成年确认、装扮素材等共享文件仍为酒馆版所用。
+- 原 `AGENTS.md` 的迭代记录见[历史归档](docs/agents-history.md)。现行门店操作、价格规则和局域网试用见[酒馆版操作手册](docs/tavern.md)。
+
+<a id="check"></a>
+
+## CHECK · 本地命令与验证记录
+
+- 启动开发版用 `npm run dev`，同网试用用 `npm run dev -- --hostname 0.0.0.0`。构建用 `npm run build`，启动已有构建用 `npm run start -- --hostname 0.0.0.0`。本机试用入口为 [01 桌酒单](http://localhost:3000/table/01)和[吧台](http://localhost:3000/bar)。
+- 功能改动按宪章执行 `npm run lint`、`npm run tscheck`、`npm run test:unit` 和内置浏览器核心路径冒烟。酒馆业务单测见 [tavern.test.ts](tests/unit/tavern.test.ts) 与 [diy.test.ts](tests/unit/diy.test.ts)。
+- 依赖安装时 `prepare` 注册[提交检查](scripts/pre-commit.mjs)。提交时自动修复暂存文件，再执行全项目类型检查。部分暂存的文件须先完整暂存。
+- **功能验证（2026-12-12）** · 上一轮通过 lint、类型检查、46 项核心单测及生产构建。390 × 844 视口实测首屏价格与加号、手机底部查看点单、生成报价时切页再返回。实测 DeepSeek 能回应只想休息的顾客。此前已实测扫码点单、吧台出品、评分、推荐、半杯记录和 DIY 提交。
+- **吱吱宠物舞台（2026-12-12）** · lint、类型检查及 46 项核心单测通过。内置浏览器实测待机、消息触发张望、回复状态、点按冒爱心并回到待机，所见网页画面未出现透明横条。快捷找酒、打开详情和切换页签保留聊天通过。390 × 844 与 544 × 791 视口的输入框和发送按钮均在首屏。DSH 桌宠的原播放器待验证。
+- **索引更新（2026-12-12）** · 核对功能入口、接口动作、模型默认值、菜单条数以及索引中的本地链接。此次变更范围为文档。
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

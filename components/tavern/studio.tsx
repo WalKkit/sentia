@@ -31,7 +31,7 @@ import {
   tavernApi,
 } from "@/lib/tavern/transport";
 import { TavernPet, type TavernPetCue } from "./chat-pet";
-import { DiyPhoto } from "./diy-photo";
+import { DiyPhotoStage } from "./diy-photo";
 
 const opening = "今天想调什么？挑一种材料放进杯里，我陪你试试。";
 const celebration = "恭喜！这杯有自己的风格，值得给它起个好名字。";
@@ -116,7 +116,6 @@ export function DiyStudio({
   const sheet = useRef<HTMLElement>(null);
   const nameStep = useRef<HTMLDivElement>(null);
   const resultStep = useRef<HTMLHeadingElement>(null);
-  const photoStep = useRef<HTMLDivElement>(null);
   const group =
     materialGroups.find((item) => item.id === groupId) ?? materialGroups[0];
   const selectedIds = build.ingredients ?? [];
@@ -149,9 +148,8 @@ export function DiyStudio({
     [],
   );
   useEffect(() => {
-    if (!visible || !quote) return;
-    const step = confirmed ? photoStep.current : resultStep.current;
-    step?.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (!visible || !quote || confirmed) return;
+    resultStep.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [confirmed, quote, visible]);
   useEffect(() => {
     if (quote && submittedQuotes.includes(quote.id)) {
@@ -540,12 +538,13 @@ export function DiyStudio({
                 </div>
               )}
               {confirmed ? (
-                <div className="tv-diy-preview" ref={photoStep}>
+                <div className="tv-diy-preview">
                   <div className="tv-section-heading">
                     <h3>{drinkName}</h3>
                     <span>已加入点单</span>
                   </div>
-                  <DiyPhoto
+                  <DiyPhotoStage
+                    key={quote.id}
                     id={quote.id}
                     name={drinkName}
                     status={photoFor(quote.id)}

@@ -2,20 +2,17 @@
 
 import { X, ZoomIn } from "lucide-react";
 import Image from "next/image";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { DiyPhotoStatus } from "@/lib/tavern/orders";
 
-export function DiyPhoto({
-  id,
-  name,
-  status,
-  onRetry,
-}: {
+type DiyPhotoProps = {
   id: string;
   name: string;
   status?: DiyPhotoStatus;
   onRetry?: () => void;
-}) {
+};
+
+export function DiyPhoto({ id, name, status, onRetry }: DiyPhotoProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   if (!status) return null;
   if (status === "ready") {
@@ -50,7 +47,7 @@ export function DiyPhoto({
     );
   }
   return (
-    <div className="tv-diy-photo-status" data-status={status}>
+    <div className="tv-diy-photo-status">
       <output>{status === "pending" ? "调配中..." : "照片暂时没生成。"}</output>
       {status === "failed" && onRetry && (
         <button type="button" className="tv-outline" onClick={onRetry}>
@@ -58,5 +55,58 @@ export function DiyPhoto({
         </button>
       )}
     </div>
+  );
+}
+
+export function DiyPhotoStage(props: DiyPhotoProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const pending = !props.status || props.status === "pending";
+
+  useEffect(() => {
+    const stage = dialog.current;
+    if (stage && !stage.open) stage.showModal();
+  }, []);
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        className="tv-outline"
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        {props.status === "ready" ? "查看成杯" : "查看制作"}
+      </button>
+      <dialog
+        ref={dialog}
+        className="tv-diy-stage"
+        aria-label={`${props.name}的制作预览`}
+        onClose={() => trigger.current?.focus({ preventScroll: true })}
+      >
+        <h3>{props.name}</h3>
+        <button
+          type="button"
+          className="tv-close"
+          aria-label="关闭制作预览"
+          onClick={() => dialog.current?.close()}
+        >
+          <X size={21} />
+        </button>
+        <div className="tv-diy-stage-media">
+          {pending ? (
+            <div className="tv-diy-mixing">
+              <span className="tv-diy-shaker" aria-hidden="true">
+                <span className="tv-diy-shaker-tin" />
+              </span>
+              <output>制作中</output>
+            </div>
+          ) : (
+            <DiyPhoto {...props} />
+          )}
+        </div>
+      </dialog>
+    </>
   );
 }

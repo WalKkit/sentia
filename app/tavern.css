@@ -1937,8 +1937,7 @@
   margin-top: 18px;
 }
 .tv-diy-result > h2,
-.tv-diy-name,
-.tv-diy-preview {
+.tv-diy-name {
   scroll-margin-block: calc(var(--tv-header-height, 0px) + 16px) 135px;
 }
 .tv-diy-name {
@@ -1982,7 +1981,7 @@
   color: var(--tv-muted);
   white-space: nowrap;
 }
-.tv-diy-photo {
+.tv .tv-diy-photo {
   position: relative;
   display: block;
   width: min(100%, 330px);
@@ -1991,9 +1990,6 @@
   background: #000;
   cursor: zoom-in;
   overflow: hidden;
-}
-.tv-diy-preview .tv-diy-photo {
-  width: min(100%, 420px);
 }
 .tv-diy-photo img,
 .tv-diy-photo-dialog img {
@@ -2013,20 +2009,162 @@
   background: #171315d9;
   border-radius: 50%;
 }
-.tv-diy-photo-dialog {
+.tv-diy-photo-dialog,
+.tv-diy-stage {
   position: fixed;
   inset: 0;
-  width: min(calc(100vw - 24px), calc(75dvh - 18px), 780px);
   max-height: calc(100dvh - 24px);
   margin: auto;
+  border: 1px solid var(--tv-border);
+}
+.tv-diy-photo-dialog {
+  width: min(calc(100vw - 24px), calc(75dvh - 18px), 780px);
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--tv-border);
   border-radius: 12px;
   background: #000;
 }
-.tv-diy-photo-dialog::backdrop {
+.tv-diy-photo-dialog::backdrop,
+.tv-diy-stage::backdrop {
   background: #060405eb;
+}
+.tv-diy-stage {
+  width: min(calc(100vw - 24px), max(230px, calc(75dvh - 40px)), 416px);
+  padding: 16px;
+  overflow: auto;
+  border-radius: 18px;
+  background: var(--tv-surface);
+  color: var(--tv-text);
+}
+.tv .tv-diy-stage > h3 {
+  padding-inline-end: 40px;
+  margin-bottom: 12px;
+  font-size: 1.12rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.tv-diy-stage-media {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 10px;
+  background: radial-gradient(ellipse at center, #361d26, #171114 72%);
+}
+.tv-diy-stage .tv-diy-photo {
+  width: 100%;
+  margin: 0;
+  animation: tv-diy-photo-reveal 420ms ease both;
+}
+.tv-diy-mixing {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.15rem;
+  font-weight: 620;
+}
+.tv-diy-shaker {
+  position: relative;
+  width: 76px;
+  height: 82px;
+}
+.tv-diy-shaker-tin {
+  position: absolute;
+  inset: 6px 20px;
+  transform: rotate(-24deg);
+  filter: drop-shadow(0 4px 4px #0b0709a6);
+  animation: tv-diy-shake 1.1s ease-in-out infinite;
+}
+.tv-diy-shaker-tin::before,
+.tv-diy-shaker-tin::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  background: linear-gradient(
+    99deg,
+    #836c66,
+    #eed1c0 37%,
+    #dba999 62%,
+    #795052
+  );
+}
+.tv-diy-shaker-tin::before {
+  top: 0;
+  height: 25px;
+  clip-path: polygon(
+    31% 1%,
+    69% 1%,
+    75% 39%,
+    93% 61%,
+    100% 100%,
+    0 100%,
+    7% 61%,
+    25% 39%
+  );
+}
+.tv-diy-shaker-tin::after {
+  top: 27px;
+  bottom: 0;
+  clip-path: polygon(0 0, 100% 0, 81% 96%, 73% 100%, 27% 100%, 19% 96%);
+}
+.tv-diy-shaker::before,
+.tv-diy-shaker::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 2px;
+  background: var(--tv-accent);
+  border-radius: 3px;
+  box-shadow: 0 6px 0 -0.45px var(--tv-accent);
+  animation: tv-diy-shaker-lines 1.1s ease-in-out infinite alternate;
+}
+.tv-diy-shaker::before {
+  inset: 23px auto auto 2px;
+  transform: rotate(20deg);
+}
+.tv-diy-shaker::after {
+  inset: auto 2px 23px auto;
+  transform: rotate(20deg);
+  animation-direction: alternate-reverse;
+}
+@keyframes tv-diy-shake {
+  0%,
+  100% {
+    transform: translate(-6px, 3px) rotate(-30deg);
+  }
+  25% {
+    transform: translate(7px, -5px) rotate(31deg);
+  }
+  48% {
+    transform: translate(-5px, 2px) rotate(-33deg);
+  }
+  72% {
+    transform: translate(6px, -4px) rotate(25deg);
+  }
+}
+@keyframes tv-diy-shaker-lines {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@keyframes tv-diy-photo-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-diy-shaker-tin,
+  .tv-diy-shaker::before,
+  .tv-diy-shaker::after,
+  .tv-diy-stage .tv-diy-photo {
+    animation: none;
+  }
 }
 .tv-diy-photo-status {
   margin-block: 8px;
@@ -2036,14 +2174,8 @@
 .tv-diy-photo-status output {
   display: block;
 }
-.tv-diy-preview .tv-diy-photo-status[data-status="pending"] {
-  display: grid;
-  place-items: center;
-  width: min(100%, 420px);
-  min-height: 128px;
-  color: var(--tv-text);
-  background: var(--tv-selected);
-  border-radius: 10px;
+.tv-diy-stage .tv-diy-photo-status {
+  text-align: center;
 }
 .tv-diy-photo-status button {
   margin-top: 7px;

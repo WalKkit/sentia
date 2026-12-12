@@ -24,7 +24,7 @@ import {
   tasteReplies,
 } from "@/lib/tavern/chat";
 import { tavernApi } from "@/lib/tavern/transport";
-import { ZhizhiPet, type ZhizhiPetCue } from "./chat-pet";
+import { TavernPet, type TavernPetCue } from "./chat-pet";
 import { DrinkImage } from "./ui";
 
 type Bubble = ChatTurn & {
@@ -34,7 +34,7 @@ type Bubble = ChatTurn & {
 
 const welcome: Bubble = { role: "assistant", text: chatGreeting };
 
-export function ZhizhiChat({
+export function TavernChat({
   username,
   menu,
   visible,
@@ -51,7 +51,7 @@ export function ZhizhiChat({
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
-  const [petCue, setPetCue] = useState<ZhizhiPetCue | null>(null);
+  const [petCue, setPetCue] = useState<TavernPetCue | null>(null);
   const lock = useRef(false);
   const messages = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -142,9 +142,9 @@ export function ZhizhiChat({
         <Beer />
         <CupSoda />
       </aside>
-      <section className="tv-panel tv-chat" aria-label="和吱吱聊天">
+      <section className="tv-panel tv-chat" aria-label="和森下聊天">
         <div className="tv-chat-head">
-          <h1>吱吱</h1>
+          <h1>森下</h1>
           {turns.length > 1 && (
             <button
               className="tv-chip tv-chat-reset"
@@ -219,7 +219,7 @@ export function ZhizhiChat({
             </div>
           ))}
           {pending && (
-            <output className="tv-chat-pending">吱吱正在回复…</output>
+            <output className="tv-chat-pending">森下正在回复…</output>
           )}
         </div>
 
@@ -253,12 +253,12 @@ export function ZhizhiChat({
             }}
           >
             <textarea
-              aria-label="想对吱吱说的话"
+              aria-label="想对森下说的话"
               value={input}
               onChange={(event) => setInput(event.target.value)}
               maxLength={360}
               rows={1}
-              placeholder="想对吱吱说点什么？"
+              placeholder="想对森下说点什么？"
               ref={inputRef}
               onKeyDown={(event) => {
                 if (
@@ -275,7 +275,7 @@ export function ZhizhiChat({
               type="submit"
               className="tv-primary"
               disabled={!input.trim() || pending}
-              aria-label="发送给吱吱"
+              aria-label="发送给森下"
             >
               <Send size={17} />
               <span>发送</span>
@@ -285,7 +285,7 @@ export function ZhizhiChat({
       </section>
       <div className="tv-chat-companion">
         {visible && (
-          <ZhizhiPet cue={petCue} onPet={() => setPetCue({ clip: "hello" })} />
+          <TavernPet cue={petCue} onPet={() => setPetCue({ clip: "hello" })} />
         )}
       </div>
     </div>

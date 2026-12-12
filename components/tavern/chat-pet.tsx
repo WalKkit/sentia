@@ -3,7 +3,7 @@
 import { Heart } from "lucide-react";
 import { useEffect, useRef } from "react";
 
-export type ZhizhiPetCue = { clip: "look" | "hello" };
+export type TavernPetCue = { clip: "look" | "hello" };
 
 const clips = { idle: 52, look: 39, hello: 68 };
 const frameWidth = 192;
@@ -12,17 +12,17 @@ const columns = 8;
 const frameDuration = 1000 / 16;
 const assetRoot = "/mixology/zhizhi";
 
-export function ZhizhiPet({
+export function TavernPet({
   cue,
   onPet,
   compact = false,
 }: {
-  cue: ZhizhiPetCue | null;
+  cue: TavernPetCue | null;
   onPet: () => void;
   compact?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const request = useRef<ZhizhiPetCue | null>(null);
+  const request = useRef<TavernPetCue | null>(null);
 
   useEffect(() => {
     request.current = cue;
@@ -109,7 +109,7 @@ export function ZhizhiPet({
 
   return (
     <button
-      aria-label="点点吱吱"
+      aria-label="点点森下"
       className="tv-chat-pet"
       type="button"
       onClick={onPet}
@@ -117,7 +117,7 @@ export function ZhizhiPet({
       <canvas ref={canvasRef} width={frameWidth} height={frameHeight} />
       {!compact && (
         <span>
-          <Heart size={13} aria-hidden="true" /> 点点吱吱
+          <Heart size={13} aria-hidden="true" /> 点点森下
         </span>
       )}
     </button>

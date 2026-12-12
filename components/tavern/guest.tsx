@@ -25,7 +25,7 @@ import {
   TavernRequestError,
   tavernApi,
 } from "@/lib/tavern/transport";
-import { ZhizhiChat } from "./chat";
+import { TavernChat } from "./chat";
 import { GuestEntry } from "./guest-entry";
 import { DrinkJournal } from "./journal";
 import { DiyStudio } from "./studio";
@@ -43,7 +43,7 @@ type CartLine = {
 
 const tabs = [
   { id: "menu", label: "Menu", hint: "酒单", icon: Martini },
-  { id: "recommend", label: "Talking", hint: "和吱吱聊", icon: MessagesSquare },
+  { id: "recommend", label: "Talking", hint: "和森下聊", icon: MessagesSquare },
   { id: "diy", label: "DIY", hint: "自调一杯", icon: GlassWater },
   { id: "journal", label: "My Drink", hint: "我的记录", icon: BookOpen },
 ] as const;
@@ -436,7 +436,7 @@ function TavernVisit({
                   className="tv-outline"
                   onClick={() => navigate("recommend")}
                 >
-                  吱吱推荐 <ArrowRight size={16} />
+                  森下推荐 <ArrowRight size={16} />
                 </button>
               )}
             </div>
@@ -583,7 +583,7 @@ function TavernVisit({
             )}
             {data && (
               <div hidden={tab !== "recommend"}>
-                <ZhizhiChat
+                <TavernChat
                   username={username}
                   menu={menu}
                   visible={tab === "recommend"}

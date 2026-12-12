@@ -71,7 +71,7 @@ export default function Library() {
       {adult === false && (
         <section className="chat-panel">
           <header className="chat-title">
-            <h2>吱吱</h2>
+            <h2>森下</h2>
           </header>
           <Conversation
             adult={false}

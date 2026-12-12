@@ -162,7 +162,7 @@ export default function Experience() {
         className={`chat-panel${conversationComplete ? " is-complete" : ""}`}
       >
         <header className="chat-title">
-          <h1>吱吱</h1>
+          <h1>森下</h1>
         </header>
         <Conversation
           adult={adult}
@@ -189,7 +189,7 @@ export default function Experience() {
           onAnswer={answer}
         />
       </section>
-      {loading && <p className="status">吱吱正在挑选饮品…</p>}
+      {loading && <p className="status">森下正在挑选饮品…</p>}
       {notice && <p className="status">{notice}</p>}
       {mode === "recommend" &&
         batches

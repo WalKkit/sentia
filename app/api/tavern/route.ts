@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { readInput } from "@/lib/requesty/http";
 import {
-  chatWithZhizhi,
+  chatWithHost,
   reviewBuild,
   suggestRecipe,
   tavernPreference,
@@ -596,7 +596,7 @@ export async function POST(request: NextRequest) {
       });
       const last = turns.at(-1);
       if (last?.role !== "user" || !last.text)
-        invalid("请输入想和吱吱说的话。");
+        invalid("请输入想和森下说的话。");
 
       const selections = obj(input.choices ?? {});
       const choices = {
@@ -615,7 +615,7 @@ export async function POST(request: NextRequest) {
       };
 
       return respond(
-        await chatWithZhizhi(
+        await chatWithHost(
           menu,
           tastings,
           turns,

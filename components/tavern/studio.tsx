@@ -30,7 +30,7 @@ import {
   type QuotedDrink,
   tavernApi,
 } from "@/lib/tavern/transport";
-import { ZhizhiPet, type ZhizhiPetCue } from "./chat-pet";
+import { TavernPet, type TavernPetCue } from "./chat-pet";
 
 const opening = "今天想调什么？挑一种材料放进杯里，我陪你试试。";
 const groupTips: Record<MaterialGroup, string> = {
@@ -105,7 +105,7 @@ export function DiyStudio({
   const busy = pending !== undefined;
   const [error, setError] = useState<{ message: string; inQuote?: boolean }>();
   const [tip, setTip] = useState(opening);
-  const [cue, setCue] = useState<ZhizhiPetCue | null>(null);
+  const [cue, setCue] = useState<TavernPetCue | null>(null);
   const request = useRef(0);
   const locked = useRef(false);
   const sheet = useRef<HTMLElement>(null);
@@ -153,7 +153,7 @@ export function DiyStudio({
     }
   }, [quote, submittedQuotes]);
 
-  function speak(message: string, clip: ZhizhiPetCue["clip"] = "look") {
+  function speak(message: string, clip: TavernPetCue["clip"] = "look") {
     setTip(message);
     setCue({ clip });
   }
@@ -274,7 +274,7 @@ export function DiyStudio({
         <div className="tv-diy-pantry">
           <div className="tv-diy-host">
             {visible && (
-              <ZhizhiPet
+              <TavernPet
                 compact
                 cue={cue}
                 onPet={() =>
@@ -283,7 +283,7 @@ export function DiyStudio({
               />
             )}
             <div className="tv-diy-speech">
-              <strong>吱吱</strong>
+              <strong>森下</strong>
               <p aria-live="polite">{tip}</p>
             </div>
           </div>
@@ -517,7 +517,7 @@ export function DiyStudio({
                 onClick={() => void finish(true)}
               >
                 <Sparkles size={16} />
-                {pending === "suggest" ? "吱吱正在调配…" : "请吱吱调配"}
+                {pending === "suggest" ? "森下正在调配…" : "请森下调配"}
               </button>
               <button
                 type="button"
@@ -535,9 +535,9 @@ export function DiyStudio({
               <h2>调配完成</h2>
               <p className="tv-caption">
                 {review.source === "ai"
-                  ? "吱吱调配"
+                  ? "森下调配"
                   : review.source === "local"
-                    ? "吱吱的本地配方"
+                    ? "森下的本地配方"
                     : "你的自调配方"}
               </p>
               <div className="tv-field tv-diy-name" ref={nameStep}>
@@ -571,7 +571,7 @@ export function DiyStudio({
                 <div className="tv-diy-review">
                   <strong>
                     {review.score}
-                    <small> / 100 · 吱吱风味预测</small>
+                    <small> / 100 · 森下风味预测</small>
                   </strong>
                   <p>{review.comment}</p>
                 </div>

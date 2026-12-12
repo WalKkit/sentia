@@ -83,7 +83,7 @@ export function Conversation({
           <div className="speech welcome">
             <Avatar />
             <p>
-              欢迎来到森夏调酒室，我是你的专属调酒师吱吱，需要我帮你推荐一款适合你的鸡尾酒吗？
+              欢迎来到森夏调酒室，我是你的专属调酒师森下，需要我帮你推荐一款适合你的鸡尾酒吗？
             </p>
           </div>
           {mode === "recommend" && (

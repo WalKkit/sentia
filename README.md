@@ -27,7 +27,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-`npm install` 会通过 `prepare` 注册提交检查钩子。`.env.local` 留空模板也能启动；要启用吱吱的模型回复，填入 `DEEPSEEK_API_KEY`。未设置 `SENTIA_BAR_KEY` 时，吧台密钥自动生成在 `.sentia/bar-key`。
+`npm install` 会通过 `prepare` 注册提交检查钩子。`.env.local` 留空模板也能启动；要启用森下的模型回复，填入 `DEEPSEEK_API_KEY`。未设置 `SENTIA_BAR_KEY` 时，吧台密钥自动生成在 `.sentia/bar-key`。
 
 打开 [顾客入口](http://localhost:3000/table/01) 后，确认成年并登录或注册账号即可点单。[吧台入口](http://localhost:3000/bar) 使用吧台密钥。开发前先阅读 `AGENTS.md`，并随项目进度更新它。
 

@@ -335,6 +335,7 @@
   grid-area: 1 / 1;
   display: block;
   width: 100%;
+  aspect-ratio: 9 / 8;
   overflow: hidden;
   background: #181416;
 }
@@ -344,12 +345,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 68%;
-  transition: transform 190ms ease;
+  object-position: center 88%;
+  transition: filter 190ms ease;
 }
 .tv-drink-visual:hover .tv-drink-image,
 .tv-drink-visual:focus-visible .tv-drink-image {
-  transform: scale(1.05);
+  filter: brightness(1.08);
 }
 .tv .tv-drink-visual:focus-visible {
   outline-offset: -3px;
@@ -1156,9 +1157,9 @@
 .tv-chat-layout {
   position: relative;
   display: grid;
-  grid-template-columns: 100px minmax(0, 1fr) 100px;
+  grid-template-columns: 76px minmax(0, 1fr) clamp(140px, 17vw, 208px);
   gap: 16px;
-  width: min(100%, 1080px);
+  width: min(100%, 1134px);
   margin: 24px auto 0;
 }
 .tv-chat-glasses {
@@ -1258,10 +1259,13 @@
 .tv-chat-companion {
   align-self: end;
   justify-self: center;
-  margin-bottom: 12px;
+  margin-bottom: clamp(36px, 9vh, 88px);
 }
 .tv-chat-companion .tv-chat-pet canvas {
-  height: 120px;
+  height: clamp(174px, 18vw, 234px);
+}
+.tv-chat-companion .tv-chat-pet span {
+  font-size: 0.84rem;
 }
 .tv-chat-avatar {
   display: grid;
@@ -1415,9 +1419,14 @@
     right: auto;
     left: 12px;
   }
+  .tv-chat-head {
+    display: grid;
+    min-height: 92px;
+    place-items: center;
+  }
   .tv-chat-companion {
     position: absolute;
-    top: -10px;
+    top: -5px;
     right: 10px;
     margin: 0;
   }
@@ -1425,7 +1434,7 @@
     padding: 0;
   }
   .tv-chat-companion .tv-chat-pet canvas {
-    height: 60px;
+    height: 100px;
   }
   .tv-chat-companion .tv-chat-pet span {
     display: none;

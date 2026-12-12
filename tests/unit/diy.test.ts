@@ -3,8 +3,10 @@ import test from "node:test";
 import { defaultBuild, initialPricing } from "../../lib/tavern/catalog";
 import {
   defaultAmounts,
+  fitRecipeAmounts,
   formatAbv,
   measureRecipe,
+  portionLimit,
   priceRecipe,
   recipeContext,
 } from "../../lib/tavern/diy";
@@ -163,4 +165,40 @@ test("默认配方会适配杯容量，模型超量配方被拒绝，奶酸组�
     defaultAmounts(creamy, initialPricing),
   ).warnings;
   assert.ok(warnings.some((text) => text.includes("结絮")));
+});
+
+test("加料保留已调的用量，换小杯自动压缩，滑杆上限按实际占杯量计算", () => {
+  const build = {
+    ...defaultBuild,
+    ingredients: ["vodka", "water", "mint-leaves"],
+  };
+  const { materials, capacity } = recipeContext(build, initialPricing);
+  const current = [{ id: "vodka", amount: 50 }];
+  assert.deepEqual(fitRecipeAmounts(materials, capacity, current), [
+    ...current,
+    { id: "water", amount: 90 },
+    { id: "mint-leaves", amount: 4 },
+  ]);
+
+  const small = { ...build, glass: "马天尼杯" as const };
+  const smallCapacity = recipeContext(small, initialPricing).capacity;
+  const fitted = fitRecipeAmounts(materials, smallCapacity, current);
+  assert.ok(fitted[0].amount < current[0].amount);
+  const result = priceRecipe(small, initialPricing, fitted);
+  assert.ok(result.usedVolume <= smallCapacity);
+
+  const mint = { ...materials[2], amount: fitted[2].amount };
+  assert.equal(portionLimit(mint, 1.5), mint.amount);
+  assert.equal(portionLimit(mint, 2), mint.amount + 1);
+  const maxWater = portionLimit(
+    { ...materials[1], amount: fitted[1].amount },
+    smallCapacity - result.usedVolume,
+  );
+  assert.ok(
+    priceRecipe(small, initialPricing, [
+      fitted[0],
+      { id: "water", amount: maxWater },
+      fitted[2],
+    ]).usedVolume <= smallCapacity,
+  );
 });

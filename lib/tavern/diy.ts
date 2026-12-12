@@ -7,6 +7,8 @@ import {
 
 export class DiyError extends Error {}
 
+export const drinkNameLimit = 24;
+
 export function selectedMaterials(build: Build, pricing: Pricing) {
   const ids = build.ingredients;
   if (
@@ -69,35 +71,49 @@ export function recipeContext(build: Build, pricing: Pricing) {
 
 export function defaultAmounts(build: Build, pricing: Pricing): RecipeAmount[] {
   const { materials, capacity } = recipeContext(build, pricing);
-  return fitSuggestedAmounts(materials, capacity);
+  return fitRecipeAmounts(materials, capacity);
 }
 
 export function portionStep(unit: DiyMaterial["unit"]) {
   return unit === "ml" || unit === "g" ? 0.5 : 1;
 }
 
-export function fitSuggestedAmounts(
+export function portionLimit(
+  item: Pick<DiyMaterial, "unit" | "max"> & { amount: number },
+  remaining: number,
+) {
+  const step = portionStep(item.unit);
+  const extraSteps = Math.floor(remaining / volume(item, step));
+  return Math.min(item.max, item.amount + extraSteps * step);
+}
+
+export function fitRecipeAmounts(
   materials: Pick<DiyMaterial, "id" | "unit" | "min" | "suggested">[],
   capacity: number,
+  current: RecipeAmount[] = [],
 ): RecipeAmount[] {
+  const targets = materials.map((item) => ({
+    ...item,
+    amount:
+      current.find((line) => line.id === item.id)?.amount ?? item.suggested,
+  }));
   const minimum = materials.reduce(
     (sum, item) => sum + volume(item, item.min),
     0,
   );
-  const desired = materials.reduce(
-    (sum, item) => sum + volume(item, item.suggested),
+  const desired = targets.reduce(
+    (sum, item) => sum + volume(item, item.amount),
     0,
   );
   const factor =
     desired > capacity && desired > minimum
       ? Math.max(0, (capacity - minimum) / (desired - minimum))
       : 1;
-  return materials.map((item) => {
+  return targets.map((item) => {
     const step = portionStep(item.unit);
     const amount =
-      Math.floor(
-        (item.min + (item.suggested - item.min) * factor) / step + 1e-8,
-      ) * step;
+      Math.floor((item.min + (item.amount - item.min) * factor) / step + 1e-8) *
+      step;
     return { id: item.id, amount };
   });
 }

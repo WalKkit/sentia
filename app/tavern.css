@@ -1692,9 +1692,14 @@
 }
 .tv-diy-portions input {
   width: 100%;
-  height: 22px;
-  margin-block: 1px 6px;
+  height: 28px;
+  margin-bottom: 4px;
   accent-color: var(--tv-pour);
+}
+.tv .tv-diy-portions input[type="range"] {
+  padding: 0;
+  background: transparent;
+  border: 0;
 }
 .tv .tv-diy-error {
   margin-block: 10px;
@@ -1703,12 +1708,18 @@
   font-size: 0.8rem;
   margin-bottom: 10px;
 }
-.tv-diy-sheet > .tv-primary,
+.tv-diy-quote-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tv-diy-quote-actions button {
+  flex: 1 0 auto;
+}
 .tv-diy-result > .tv-primary {
   width: 100%;
-}
-.tv-diy-sheet > .tv-primary {
-  margin-top: 8px;
+  margin-bottom: 12px;
 }
 .tv-diy-result {
   border-top: 1px solid var(--tv-border);
@@ -1726,6 +1737,17 @@
   color: var(--tv-accent);
   font-size: 1.4rem;
   white-space: nowrap;
+}
+.tv-diy-name {
+  margin-block: 14px;
+  scroll-margin-block: calc(var(--tv-header-height, 0px) + 16px) 135px;
+}
+.tv-diy-name label {
+  color: var(--tv-text);
+  font-weight: 620;
+}
+.tv .tv-diy-name input {
+  font-size: 1rem;
 }
 .tv-diy-cost dd {
   white-space: nowrap;

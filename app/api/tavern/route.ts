@@ -19,7 +19,7 @@ import {
   tables,
 } from "@/lib/tavern/catalog";
 import { chatOptions } from "@/lib/tavern/chat";
-import { DiyError } from "@/lib/tavern/diy";
+import { DiyError, drinkNameLimit } from "@/lib/tavern/diy";
 import type { RecipeAmount } from "@/lib/tavern/materials";
 import {
   guestOrders,
@@ -403,18 +403,27 @@ function placeOrder(input: Record<string, unknown>, customer: string) {
           usedDrafts.has(draft.id)
         )
           invalid("自调酒报价已失效，请重新生成。");
+        const customName =
+          line.customName === undefined
+            ? ""
+            : short(line.customName, drinkNameLimit);
+        if (/[\r\n]/.test(customName)) invalid("酒名请写在一行内。");
+        const name = customName || draft.custom.review.name;
         usedDrafts.add(draft.id);
         items.push({
           id: randomUUID(),
           drinker: customer,
           claimCode: randomBytes(16).toString("hex"),
           kind: "custom",
-          name: draft.custom.review.name,
+          name,
           tags: draft.tags,
           price: draft.price,
           cost: draft.cost,
           alcoholMl: draft.alcoholMl,
-          custom: draft.custom,
+          custom: {
+            ...draft.custom,
+            review: { ...draft.custom.review, name },
+          },
         });
       } else invalid();
     }

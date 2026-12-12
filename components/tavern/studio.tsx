@@ -11,9 +11,11 @@ import {
   money,
 } from "@/lib/tavern/catalog";
 import {
-  fitSuggestedAmounts,
+  drinkNameLimit,
+  fitRecipeAmounts,
   formatAbv,
   measureRecipe,
+  portionLimit,
   portionStep,
   recipeCapacity,
 } from "@/lib/tavern/diy";
@@ -71,7 +73,7 @@ export function DiyStudio({
   openCart,
 }: {
   options: BuildOptions;
-  add: (item: QuotedDrink) => void;
+  add: (item: QuotedDrink, name: string) => void;
   cartIds: string[];
   visible: boolean;
   submittedQuotes: string[];
@@ -95,14 +97,17 @@ export function DiyStudio({
   }));
   const [groupId, setGroupId] = useState<MaterialGroup>("base");
   const [quote, setQuote] = useState<QuotedDrink>();
-  const [editedAmounts, setEditedAmounts] = useState<RecipeAmount[]>();
-  const [busy, setBusy] = useState(false);
+  const [amounts, setAmounts] = useState<RecipeAmount[]>([]);
+  const [name, setName] = useState("");
+  const [pending, setPending] = useState<"suggest" | "quote">();
+  const busy = pending !== undefined;
   const [error, setError] = useState<{ message: string; inQuote?: boolean }>();
   const [tip, setTip] = useState(opening);
   const [cue, setCue] = useState<ZhizhiPetCue | null>(null);
   const request = useRef(0);
   const locked = useRef(false);
-  const result = useRef<HTMLElement>(null);
+  const sheet = useRef<HTMLElement>(null);
+  const nameStep = useRef<HTMLDivElement>(null);
   const group =
     materialGroups.find((item) => item.id === groupId) ?? materialGroups[0];
   const selectedIds = build.ingredients ?? [];
@@ -110,35 +115,21 @@ export function DiyStudio({
     selectedIds.includes(item.id),
   );
   const capacity = recipeCapacity(build);
-  const amounts =
-    editedAmounts ??
-    quote?.custom.lines ??
-    fitSuggestedAmounts(selected, capacity);
   const recipe = amounts.flatMap((line) => {
     const item = selected.find((material) => material.id === line.id);
     return item ? [{ ...item, amount: line.amount }] : [];
   });
   const { ml, usedVolume, abv } = measureRecipe(selected, amounts);
-  const exceedsCapacity = usedVolume > capacity;
+  const remaining = capacity - usedVolume;
   const available = selected.every((item) => item.available);
   const servingAvailable =
     options.glasses[build.glass] &&
     options.ice.includes(build.ice) &&
     options.garnishes.includes(build.garnish);
-  const ready = ml > 0 && !exceedsCapacity && available && servingAvailable;
-  const currentQuote = editedAmounts ? undefined : quote;
-  const alcoholLabel =
-    ml > 0 ? formatAbv(currentQuote?.custom.abv ?? abv) : "—";
-  const quoted = currentQuote && cartIds.includes(currentQuote.id);
-  const review = currentQuote?.custom.review;
-  const canTune = !!quote?.custom.lines;
-  const generateLabel = editedAmounts
-    ? busy
-      ? "正在更新报价…"
-      : "更新报价"
-    : busy
-      ? "吱吱正在调配…"
-      : "请吱吱调配";
+  const ready = ml > 0 && remaining >= 0 && available && servingAvailable;
+  const alcoholLabel = ml > 0 ? formatAbv(quote?.custom.abv ?? abv) : "—";
+  const quoted = quote && cartIds.includes(quote.id);
+  const review = quote?.custom.review;
 
   useEffect(
     () => () => {
@@ -147,19 +138,50 @@ export function DiyStudio({
     [],
   );
   useEffect(() => {
-    if (visible && quote && result.current)
-      result.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (visible && quote)
+      nameStep.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
   }, [quote, visible]);
   useEffect(() => {
     if (quote && submittedQuotes.includes(quote.id)) {
       setQuote(undefined);
-      setEditedAmounts(undefined);
+      setName("");
     }
   }, [quote, submittedQuotes]);
 
   function speak(message: string, clip: ZhizhiPetCue["clip"] = "look") {
     setTip(message);
     setCue({ clip });
+  }
+
+  function updateBuild(next: Build, message = "") {
+    if (locked.current) return;
+    const materials = options.materials.filter((item) =>
+      next.ingredients?.includes(item.id),
+    );
+    const capacity = recipeCapacity(next);
+    const fitted = fitRecipeAmounts(materials, capacity, amounts);
+    if (measureRecipe(materials, fitted).usedVolume > capacity) {
+      setError({
+        message: "这杯放不下这些材料的最少用量，试试大杯或少放几种材料。",
+      });
+      return;
+    }
+    const adjusted = fitted.some(
+      ({ id, amount }, index) =>
+        amount <
+        (amounts.find((line) => line.id === id)?.amount ??
+          materials[index].suggested),
+    );
+    setBuild(next);
+    setAmounts(fitted);
+    setQuote(undefined);
+    setError(undefined);
+    if (!materials.length) setName("");
+    if (adjusted || message)
+      speak(`${message}${adjusted ? "已按杯容量缩减用量。" : ""}`);
   }
 
   function choose(item: (typeof selected)[number]) {
@@ -185,72 +207,60 @@ export function DiyStudio({
       }
       next.push(item.id);
     }
-    setBuild((current) => ({ ...current, ingredients: next }));
-    setQuote(undefined);
-    setEditedAmounts(undefined);
-    setError(undefined);
-    speak(
+    updateBuild(
+      { ...build, ingredients: next },
       chosen ? `拿掉${item.label}了，看看这杯的新配比。` : additionTip(item),
     );
   }
 
-  function changeServing(field: "glass" | "ice" | "garnish", value: string) {
-    if (locked.current || build[field] === value) return;
-    if (canTune) {
-      setEditedAmounts(amounts.map(({ id, amount }) => ({ id, amount })));
-    }
-    setBuild((current) => ({ ...current, [field]: value }));
-    setError(undefined);
-  }
-
   function changeAmount(id: string, amount: number) {
     if (locked.current) return;
-    setEditedAmounts(
+    setAmounts(
       amounts.map((line) => ({
         id: line.id,
         amount: line.id === id ? amount : line.amount,
       })),
     );
+    setQuote(undefined);
     setError(undefined);
   }
 
-  async function generate() {
+  async function generate(suggest: boolean) {
     if (!ready || locked.current) return;
     locked.current = true;
     const current = ++request.current;
-    setBusy(true);
+    setPending(suggest ? "suggest" : "quote");
     setError(undefined);
-    if (!editedAmounts) speak("我来量一量，给你试一版配比。");
+    if (suggest) speak("我来量一量，给你试一版配比。");
     try {
       const response = await tavernApi<QuotedDrink>("", {
         action: "quote",
         build,
-        amounts: editedAmounts,
+        amounts: suggest ? undefined : amounts,
       });
       if (current !== request.current) return;
+      if (suggest && response.custom.lines) setAmounts(response.custom.lines);
       setQuote(response);
-      setEditedAmounts(undefined);
       speak(
-        response.custom.review.source === "manual"
-          ? "新配比量好了，酒精度和报价也一起更新了。"
-          : "起始配比好了。试着拖一拖用量，看看酒精度怎么变。",
+        suggest
+          ? "这版配比好了。满意的话，就给这杯起个名吧。"
+          : "按现在的配比报好价了，给这杯起个名吧。",
       );
     } catch (failure) {
       if (current === request.current) {
         setError({ message: (failure as Error).message, inQuote: true });
         speak("这次没能出报价，可以检查一下配方再试。");
-        if (visible) result.current?.scrollIntoView({ block: "nearest" });
       }
     } finally {
-      if (current === request.current) setBusy(false);
+      if (current === request.current) setPending(undefined);
       locked.current = false;
     }
   }
 
   function handleQuote() {
-    if (!currentQuote) return;
+    if (!quote) return;
     if (quoted) openCart();
-    else add(currentQuote);
+    else add(quote, name.trim());
   }
 
   return (
@@ -353,7 +363,12 @@ export function DiyStudio({
               <select
                 disabled={busy}
                 value={build.glass}
-                onChange={(event) => changeServing("glass", event.target.value)}
+                onChange={(event) =>
+                  updateBuild({
+                    ...build,
+                    glass: event.target.value as Build["glass"],
+                  })
+                }
               >
                 {glassOptions
                   .filter((item) => options.glasses[item])
@@ -367,7 +382,12 @@ export function DiyStudio({
               <select
                 disabled={busy}
                 value={build.ice}
-                onChange={(event) => changeServing("ice", event.target.value)}
+                onChange={(event) =>
+                  updateBuild({
+                    ...build,
+                    ice: event.target.value as Build["ice"],
+                  })
+                }
               >
                 {iceOptions
                   .filter((item) => options.ice.includes(item))
@@ -382,7 +402,10 @@ export function DiyStudio({
                 disabled={busy}
                 value={build.garnish}
                 onChange={(event) =>
-                  changeServing("garnish", event.target.value)
+                  updateBuild({
+                    ...build,
+                    garnish: event.target.value as Build["garnish"],
+                  })
                 }
               >
                 {garnishOptions
@@ -394,7 +417,7 @@ export function DiyStudio({
             </label>
           </fieldset>
         </div>
-        <aside className="tv-diy-sheet" ref={result}>
+        <aside className="tv-diy-sheet" ref={sheet}>
           <div className="tv-section-heading">
             <h2>杯中配比</h2>
             <span>{selected.length} / 10 种</span>
@@ -425,7 +448,9 @@ export function DiyStudio({
                   />
                 ))}
             </div>
-            <p>按配方液体估算，冰融前</p>
+            <p>
+              杯中占用 {usedVolume} / {capacity} ml · 酒精度按冰融前估算
+            </p>
           </div>
           {recipe.length > 0 && (
             <ul className="tv-diy-portions">
@@ -445,29 +470,23 @@ export function DiyStudio({
                       <X size={15} />
                     </button>
                   </div>
-                  {canTune && (
-                    <input
-                      aria-label={`${item.label}用量`}
-                      type="range"
-                      min={item.min}
-                      max={item.max}
-                      step={portionStep(item.unit)}
-                      value={item.amount}
-                      disabled={busy}
-                      onChange={(event) =>
-                        changeAmount(item.id, event.currentTarget.valueAsNumber)
-                      }
-                    />
-                  )}
+                  <input
+                    aria-label={`${item.label}用量`}
+                    type="range"
+                    min={item.min}
+                    max={portionLimit(item, remaining)}
+                    step={portionStep(item.unit)}
+                    value={item.amount}
+                    disabled={busy}
+                    onChange={(event) =>
+                      changeAmount(item.id, event.currentTarget.valueAsNumber)
+                    }
+                  />
                 </li>
               ))}
             </ul>
           )}
-          {exceedsCapacity ? (
-            <p className="tv-error" role="alert">
-              超出当前杯型容量 {usedVolume - capacity} ml，换大杯或减少用量。
-            </p>
-          ) : !available || !servingAvailable ? (
+          {!available || !servingAvailable ? (
             <p className="tv-error" role="alert">
               有材料或出品选项已停用，请重新选择。
             </p>
@@ -475,11 +494,9 @@ export function DiyStudio({
             <p className="tv-diy-serving-note">
               {!ml
                 ? "选一种液体材料，就能开始调配。"
-                : editedAmounts
-                  ? "用量已更新，重新报价后可以加入点单。"
-                  : quote
-                    ? "拖动滑杆，微调每种材料的用量。"
-                    : "当前是起始用量，报价后可以微调。"}
+                : remaining === 0
+                  ? "杯量已满，可以减少用量或换大杯。"
+                  : `还可加约 ${remaining} ml，拖动滑杆即可调整用量。`}
             </p>
           )}
           {error?.inQuote && (
@@ -487,21 +504,33 @@ export function DiyStudio({
               {error.message}
             </p>
           )}
-          {!currentQuote && (
-            <button
-              type="button"
-              className="tv-primary"
-              disabled={busy || !ready}
-              onClick={() => void generate()}
-            >
-              <Sparkles size={17} /> {generateLabel}
-            </button>
+          {!quote && recipe.length > 0 && (
+            <div className="tv-diy-quote-actions">
+              <button
+                type="button"
+                className="tv-outline"
+                disabled={busy || !ready}
+                onClick={() => void generate(true)}
+              >
+                <Sparkles size={16} />
+                {pending === "suggest" ? "吱吱正在调配…" : "请吱吱调配"}
+              </button>
+              <button
+                type="button"
+                className="tv-primary"
+                disabled={busy || !ready}
+                onClick={() => void generate(false)}
+              >
+                {pending === "quote" ? "正在报价…" : "按当前配比报价"}
+                <ArrowRight size={16} />
+              </button>
+            </div>
           )}
-          {currentQuote && review && (
+          {quote && review && (
             <div className="tv-diy-result">
               <div className="tv-diy-result-title">
-                <h2>{review.name}</h2>
-                <strong>{money(currentQuote.price)}</strong>
+                <h2>配方报价</h2>
+                <strong>{money(quote.price)}</strong>
               </div>
               <p className="tv-caption">
                 {review.source === "ai"
@@ -510,6 +539,33 @@ export function DiyStudio({
                     ? "吱吱起始配方"
                     : "你的自调配方"}
               </p>
+              <div className="tv-field tv-diy-name" ref={nameStep}>
+                <label htmlFor="diy-drink-name">给这杯起个名</label>
+                <input
+                  id="diy-drink-name"
+                  type="text"
+                  maxLength={drinkNameLimit}
+                  value={quoted ? name.trim() || review.name : name}
+                  placeholder="输入酒名"
+                  aria-describedby={quoted ? undefined : "diy-name-hint"}
+                  disabled={quoted}
+                  onChange={(event) => setName(event.target.value)}
+                />
+                {!quoted && (
+                  <span id="diy-name-hint">
+                    留空就用建议名「{review.name}」。
+                  </span>
+                )}
+              </div>
+              <button
+                className="tv-primary"
+                type="button"
+                disabled={!ready}
+                onClick={handleQuote}
+              >
+                {quoted ? "查看点单" : `加入点单 · ${money(quote.price)}`}
+                <ArrowRight size={17} />
+              </button>
               {review.source !== "manual" && (
                 <div className="tv-diy-review">
                   <strong>
@@ -519,21 +575,21 @@ export function DiyStudio({
                   <p>{review.comment}</p>
                 </div>
               )}
-              {currentQuote.custom.method && (
+              {quote.custom.method && (
                 <div className="tv-diy-method">
                   <h3>怎么调</h3>
-                  <p>{currentQuote.custom.method}</p>
+                  <p>{quote.custom.method}</p>
                 </div>
               )}
-              {currentQuote.custom.warnings?.map((warning) => (
+              {quote.custom.warnings?.map((warning) => (
                 <p className="tv-diy-warning" key={warning}>
                   {warning}
                 </p>
               ))}
               <details className="tv-diy-cost">
-                <summary>原料成本 {money(currentQuote.cost ?? 0)}</summary>
+                <summary>原料成本 {money(quote.cost ?? 0)}</summary>
                 <dl>
-                  {currentQuote.breakdown?.map((line) => (
+                  {quote.breakdown?.map((line) => (
                     <div key={line.id}>
                       <dt>
                         {line.label} · {line.amount} {line.unit}
@@ -541,7 +597,7 @@ export function DiyStudio({
                       <dd>{money(line.cost)}</dd>
                     </div>
                   ))}
-                  {currentQuote.extras
+                  {quote.extras
                     ?.filter((line) => line.cost > 0)
                     .map((line) => (
                       <div key={line.label}>
@@ -551,17 +607,6 @@ export function DiyStudio({
                     ))}
                 </dl>
               </details>
-              <button
-                className="tv-primary"
-                type="button"
-                disabled={!ready}
-                onClick={handleQuote}
-              >
-                {quoted
-                  ? "查看点单"
-                  : `加入点单 · ${money(currentQuote.price)}`}
-                <ArrowRight size={17} />
-              </button>
             </div>
           )}
         </aside>
@@ -571,32 +616,26 @@ export function DiyStudio({
           <div>
             <strong>{ml ? `估算 ${alcoholLabel}` : "还需一种液体"}</strong>
             <small>
-              {currentQuote
-                ? `${currentQuote.custom.review.name} · ${money(currentQuote.price)}`
-                : exceedsCapacity
-                  ? "超出杯容量"
-                  : `已选 ${selected.length} 种材料`}
+              {quote
+                ? `${name.trim() || quote.custom.review.name} · ${money(quote.price)}`
+                : `已选 ${selected.length} 种材料`}
             </small>
           </div>
-          {currentQuote ? (
-            <button
-              className="tv-primary"
-              type="button"
-              disabled={!ready}
-              onClick={handleQuote}
-            >
-              {quoted ? "查看点单" : "加入点单"} <ArrowRight size={16} />
-            </button>
-          ) : (
-            <button
-              className="tv-primary"
-              type="button"
-              disabled={busy || !ready}
-              onClick={() => void generate()}
-            >
-              {generateLabel} <Sparkles size={16} />
-            </button>
-          )}
+          <button
+            className="tv-primary"
+            type="button"
+            onClick={() => {
+              if (quoted) openCart();
+              else
+                (quote ? nameStep.current : sheet.current)?.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                });
+            }}
+          >
+            {quoted ? "查看点单" : quote ? "起名并点单" : "调杯中用量"}
+            <ArrowRight size={16} />
+          </button>
         </div>
       )}
     </section>

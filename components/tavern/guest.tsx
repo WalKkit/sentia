@@ -38,6 +38,7 @@ type CartLine = {
   id: string;
   price: number;
   name: string;
+  customName?: string;
   quantity: number;
 };
 
@@ -246,13 +247,14 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
     });
   }
 
-  function addCustom(item: QuotedDrink) {
+  function addCustom(item: QuotedDrink, customName: string) {
     if (cart.some((line) => line.id === item.id)) return;
     changeCart({
       kind: "custom",
       id: item.id,
       price: item.price,
-      name: item.custom.review.name,
+      name: customName || item.custom.review.name,
+      customName: customName || undefined,
       quantity: 1,
     });
     setCartOpen(true);

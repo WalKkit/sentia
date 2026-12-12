@@ -791,19 +791,8 @@
   color: var(--tv-accent);
   white-space: nowrap;
 }
-.tv-profile {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 12px;
-  border: 1px solid var(--tv-border);
-  border-radius: 12px;
-  background: var(--tv-raised);
-  margin: 0 0 16px;
-}
-.tv-profile svg {
-  color: var(--tv-accent);
-  flex-shrink: 0;
+.tv-journal-tabs {
+  margin-block: 12px;
 }
 .tv-order {
   border: 1px solid var(--tv-border);
@@ -848,16 +837,6 @@
 .tv-order-item .tv-row-actions {
   margin-top: 8px;
 }
-.tv-inline-label {
-  color: var(--tv-muted);
-  font-size: 0.8rem;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-.tv-inline-label select {
-  padding: 5px 7px;
-}
 .tv-rating {
   padding: 11px;
   margin: 10px 0 0;
@@ -873,37 +852,6 @@
   display: flex;
   gap: 8px;
   margin-bottom: 10px;
-}
-.tv-stat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 9px;
-  margin: 11px 0;
-}
-.tv-stat-grid > div {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-  background: var(--tv-raised);
-  border: 1px solid var(--tv-border);
-  border-radius: 10px;
-  padding: 10px;
-}
-.tv-stat-grid strong {
-  font-size: 1.8rem;
-  color: var(--tv-accent);
-  line-height: 1;
-}
-.tv-stat-grid span {
-  font-size: 0.8rem;
-  color: var(--tv-muted);
-}
-.tv-intake .tv-field {
-  max-width: 220px;
-}
-.tv-intake-row {
-  border-bottom: 1px solid var(--tv-border);
-  padding: 8px 0;
 }
 .tv-studio-grid {
   display: grid;
@@ -1213,6 +1161,45 @@
   background: #281e2380;
   padding: 8px;
 }
+.tv-chat-profile-toggle {
+  position: absolute;
+  top: 9px;
+  left: 16px;
+  min-height: 33px;
+  border-color: #d7c4be70;
+  background: #281e2380;
+  padding: 6px 9px;
+  font-size: 0.78rem;
+}
+.tv-interest-profile {
+  display: grid;
+  width: min(100%, 480px);
+  gap: 16px;
+}
+.tv-interest-profile h3 {
+  color: var(--tv-text);
+  font-size: 0.96rem;
+}
+.tv-interest-profile p {
+  color: var(--tv-muted);
+}
+.tv-interest-profile ul {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tv-interest-profile li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--tv-border);
+  overflow-wrap: anywhere;
+}
+.tv-interest-profile li button {
+  flex-shrink: 0;
+}
 .tv-chat-pet {
   position: relative;
   display: grid;
@@ -1418,6 +1405,9 @@
   .tv-chat-reset {
     right: auto;
     left: 12px;
+  }
+  .tv-chat-profile-toggle {
+    inset: auto auto 9px 12px;
   }
   .tv-chat-head {
     display: grid;
@@ -1651,6 +1641,9 @@
 }
 .tv-diy-host .tv-chat-pet canvas {
   height: 77px;
+}
+.tv-diy-host .tv-chat-pet canvas[data-clip="look"] {
+  transform: scaleX(-1);
 }
 .tv-diy-host .tv-chat-pet::before {
   bottom: 6px;

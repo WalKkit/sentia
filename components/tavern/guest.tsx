@@ -18,7 +18,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { categories, type MenuItem, money, tables } from "@/lib/tavern/catalog";
-import type { Preference } from "@/lib/tavern/orders";
 import {
   type GuestView,
   type QuotedDrink,
@@ -149,9 +148,7 @@ function TavernVisit({
     const timer = window.setTimeout(() => setCartFeedback(undefined), 2400);
     return () => window.clearTimeout(timer);
   }, [cartFeedback]);
-  const [preference, setPreference] = useState<Preference>();
   const submission = useRef<string | undefined>(undefined);
-  const recommendation = useRef(0);
   const dataRequest = useRef(0);
 
   useEffect(() => {
@@ -194,27 +191,6 @@ function TavernVisit({
     }, 4000);
     return () => window.clearInterval(timer);
   }, [data, reload, tab]);
-
-  const hasData = Boolean(data);
-
-  const refreshTasteProfile = useCallback(async () => {
-    const current = ++recommendation.current;
-    try {
-      const result = await tavernApi<Preference>(
-        "",
-        { action: "recommend" },
-        username,
-      );
-      if (recommendation.current === current) setPreference(result);
-    } catch (failure) {
-      if (recommendation.current === current)
-        setError((failure as Error).message);
-    }
-  }, [username]);
-
-  useEffect(() => {
-    if (hasData) void refreshTasteProfile();
-  }, [hasData, refreshTasteProfile]);
 
   async function signOut() {
     setBusy(true);
@@ -285,7 +261,6 @@ function TavernVisit({
     const result = await tavernApi<GuestView>("", action, username);
     ++dataRequest.current;
     setData(result);
-    if (action.action === "rating") void refreshTasteProfile();
   }
 
   async function claimDrink() {
@@ -602,14 +577,16 @@ function TavernVisit({
                 options={data.options}
                 add={addCustom}
                 cartIds={cart.map((line) => line.id)}
+                onSaved={() => void reload().catch(() => undefined)}
               />
             </div>
             {tab === "journal" && (
               <DrinkJournal
-                orders={data?.orders ?? []}
-                preference={preference}
+                orders={data.orders}
+                creations={data.creations}
                 save={save}
                 onMenu={() => navigate("menu")}
+                onDiy={() => navigate("diy")}
               />
             )}
           </>

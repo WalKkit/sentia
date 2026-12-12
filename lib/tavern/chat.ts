@@ -15,6 +15,7 @@ export type ChatReply = {
   items: Preference["items"];
   next: ChatStep | null;
   source: "ai" | "local";
+  savedInterests?: string[];
 };
 
 export const chatGreeting = "来啦，坐。今天过得怎么样？";

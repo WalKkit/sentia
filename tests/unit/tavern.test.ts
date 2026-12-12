@@ -8,6 +8,7 @@ import {
   replaceScreenshotMenu,
 } from "../../lib/tavern/catalog";
 import { isAdultBirthDate } from "../../lib/tavern/customer-profile";
+import { statedInterests } from "../../lib/tavern/interests";
 import {
   guestOrders,
   localPreference,
@@ -17,6 +18,24 @@ import {
 } from "../../lib/tavern/orders";
 
 const time = "2026-12-11T17:30:00.000Z";
+
+test("聊天画像只摘取顾客明确说出的喜好和兴趣", () => {
+  assert.deepEqual(
+    statedInterests(
+      "我平时喜欢听爵士，也爱拍街景。我的爱好是散步。我对摄影很感兴趣。我不太喜欢吵闹的音乐。",
+    ),
+    ["喜欢听爵士", "喜欢拍街景", "散步", "喜欢摄影", "不太喜欢吵闹的音乐"],
+  );
+  assert.deepEqual(
+    statedInterests(
+      "我有点内向。我今天想喝清爽的。我朋友喜欢摄影。我因为分手很伤心。我喜欢父亲去世那天拍的照片。",
+    ),
+    [],
+  );
+  assert.deepEqual(statedInterests("我喜欢摄影，因为有意思。我喜欢摄影。"), [
+    "喜欢摄影",
+  ]);
+});
 
 test("注册年龄按上海时间计算，并拒绝无效出生日期", () => {
   const now = new Date(time);

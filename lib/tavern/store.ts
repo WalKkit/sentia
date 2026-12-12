@@ -17,7 +17,7 @@ import {
   replaceScreenshotMenu,
 } from "./catalog";
 import { diyVersion, initialDiyMaterials } from "./materials";
-import type { CustomDrink, Order } from "./orders";
+import type { CustomDrink, DiyCreation, Order } from "./orders";
 
 export type Draft = {
   id: string;
@@ -53,6 +53,8 @@ export type Tavern = {
   revision: number;
   orders: Order[];
   drafts: Draft[];
+  creations: (DiyCreation & { customer: string })[];
+  interests: { customer: string; text: string }[];
   accounts: CustomerAccount[];
   sessions: CustomerSession[];
 };
@@ -65,6 +67,8 @@ export function readTavern(): Tavern {
     const data = JSON.parse(readFileSync(filename, "utf8")) as Tavern;
     data.accounts ??= [];
     data.sessions ??= [];
+    data.creations ??= [];
+    data.interests ??= [];
     const pricing = data.pricing as Pricing & { minimum?: number };
     const previousMinimum = pricing.minimum ?? 0;
     pricing.diyPrice ??=
@@ -108,6 +112,8 @@ export function readTavern(): Tavern {
     revision: 0,
     orders: [],
     drafts: [],
+    creations: [],
+    interests: [],
     accounts: [],
     sessions: [],
   };

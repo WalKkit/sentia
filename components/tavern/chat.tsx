@@ -25,11 +25,13 @@ import {
 } from "@/lib/tavern/chat";
 import { tavernApi } from "@/lib/tavern/transport";
 import { TavernPet, type TavernPetCue } from "./chat-pet";
+import { ChatProfile } from "./chat-profile";
 import { DrinkImage } from "./ui";
 
 type Bubble = ChatTurn & {
   items?: ChatReply["items"];
   source?: ChatReply["source"];
+  savedInterests?: string[];
 };
 
 const welcome: Bubble = { role: "assistant", text: chatGreeting };
@@ -52,6 +54,7 @@ export function TavernChat({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [petCue, setPetCue] = useState<TavernPetCue | null>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const lock = useRef(false);
   const messages = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -90,6 +93,7 @@ export function TavernChat({
           text: result.message,
           items: result.items,
           source: result.source,
+          savedInterests: result.savedInterests,
         },
       ]);
       setStep(result.next);
@@ -145,6 +149,13 @@ export function TavernChat({
       <section className="tv-panel tv-chat" aria-label="和森下聊天">
         <div className="tv-chat-head">
           <h1>森下</h1>
+          <button
+            className="tv-chip tv-chat-profile-toggle"
+            type="button"
+            onClick={() => setProfileOpen(true)}
+          >
+            我的画像
+          </button>
           {turns.length > 1 && (
             <button
               className="tv-chip tv-chat-reset"
@@ -183,6 +194,11 @@ export function TavernChat({
                 <p className="tv-chat-bubble">{turn.text}</p>
                 {turn.source === "local" && (
                   <small className="tv-chat-source">本地回应</small>
+                )}
+                {Boolean(turn.savedInterests?.length) && (
+                  <small className="tv-chat-source">
+                    已记入画像：{turn.savedInterests?.join("、")}
+                  </small>
                 )}
                 {Boolean(turn.items?.length) && (
                   <div className="tv-recommend-list tv-chat-drinks">
@@ -224,6 +240,9 @@ export function TavernChat({
         </div>
 
         <div className="tv-chat-controls">
+          <p className="tv-chat-source">
+            你明确说出的喜好和兴趣会保存到「我的画像」。
+          </p>
           {step && (
             <fieldset className="tv-chat-options" aria-label="快捷回复">
               {chatOptions[step].map((label) => (
@@ -288,6 +307,9 @@ export function TavernChat({
           <TavernPet cue={petCue} onPet={() => setPetCue({ clip: "hello" })} />
         )}
       </div>
+      {visible && profileOpen && (
+        <ChatProfile username={username} close={() => setProfileOpen(false)} />
+      )}
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import type { Ingredient, MenuItem, Pricing } from "./catalog";
 import type { DiyMaterial, RecipeLine } from "./materials";
-import type { CustomDrink, GuestOrder, Order, OrderItem } from "./orders";
+import type {
+  CustomDrink,
+  DiyCreation,
+  GuestOrder,
+  Order,
+  OrderItem,
+} from "./orders";
 
 type GuestIngredient = Pick<
   Ingredient,
@@ -20,6 +26,7 @@ export type GuestView = {
   menu: MenuItem[];
   options: BuildOptions;
   orders: GuestOrder[];
+  creations: DiyCreation[];
 };
 export type BarView = {
   menu: MenuItem[];

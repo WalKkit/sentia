@@ -1,24 +1,18 @@
 "use client";
 
-import {
-  ArrowRight,
-  BookOpen,
-  ClipboardList,
-  Sparkles,
-  Star,
-} from "lucide-react";
+import { ArrowRight, ClipboardList, GlassWater, Star } from "lucide-react";
 import { useState } from "react";
 import { feedbackTags, money } from "@/lib/tavern/catalog";
 import {
+  type DiyCreation,
   type GuestItem,
   type GuestOrder,
-  monthlyIntake,
   orderLabels,
-  type Preference,
 } from "@/lib/tavern/orders";
 
 type Save = (action: Record<string, unknown>) => Promise<void>;
 const date = new Intl.DateTimeFormat("zh-CN", {
+  year: "numeric",
   month: "numeric",
   day: "numeric",
   hour: "2-digit",
@@ -81,41 +75,14 @@ function DrinkFeedback({
             </button>
           )}
           {order.status === "served" && (
-            <>
-              <button
-                className="tv-chip"
-                type="button"
-                onClick={() => setOpen(!open)}
-              >
-                <Star size={14} />
-                {item.rating ? `${item.rating.score} 分 · 修改` : "打个分"}
-              </button>
-              <label className="tv-inline-label">
-                喝了{" "}
-                <select
-                  disabled={active}
-                  aria-label={`${item.name}实际喝了多少`}
-                  value={item.consumed ?? ""}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    void submit(
-                      {
-                        action: "consume",
-                        portions: value === "" ? null : Number(value),
-                      },
-                      value === "" ? "已清除饮酒量。" : "已记录实际饮用量。",
-                    );
-                  }}
-                >
-                  <option value="">未记录</option>
-                  <option value="0">没喝</option>
-                  <option value="0.25">¼ 杯</option>
-                  <option value="0.5">半杯</option>
-                  <option value="0.75">¾ 杯</option>
-                  <option value="1">1 杯</option>
-                </select>
-              </label>
-            </>
+            <button
+              className="tv-chip"
+              type="button"
+              onClick={() => setOpen(!open)}
+            >
+              <Star size={14} />
+              {item.rating ? `${item.rating.score} 分 · 修改` : "打个分"}
+            </button>
           )}
         </div>
       )}
@@ -213,71 +180,45 @@ function DrinkFeedback({
 
 export function DrinkJournal({
   orders,
-  preference,
+  creations,
   save,
   onMenu,
+  onDiy,
 }: {
   orders: GuestOrder[];
-  preference?: Preference;
+  creations: DiyCreation[];
   save: Save;
   onMenu: () => void;
+  onDiy: () => void;
 }) {
-  const [view, setView] = useState<"orders" | "drink">("orders");
-  const currentMonth = new Intl.DateTimeFormat("sv-SE", {
-    year: "numeric",
-    month: "2-digit",
-    timeZone: "Asia/Shanghai",
-  });
-  const [month, setMonth] = useState(() => currentMonth.format(new Date()));
-  const intake = monthlyIntake(orders, month);
-  const hasDiy = orders.some(
-    (order) =>
-      order.status === "served" &&
-      order.items.some((item) => item.mine && item.kind === "custom"),
-  );
-  const profile = preference?.profile ?? "";
-  const title = hasDiy
-    ? "创意调酒师"
-    : preference?.count && /果香|柑橘/.test(profile)
-      ? "果香探索家"
-      : preference?.count
-        ? "风味记录员"
-        : "初来酒馆";
+  const [view, setView] = useState<"orders" | "diy">("orders");
 
   return (
     <section className="tv-panel tv-journal">
-      <p className="tv-kicker">MY SENTIA</p>
       <h1>我的记录</h1>
-      <div className="tv-profile">
-        <Sparkles size={24} />
-        <div>
-          <strong>{title}</strong>
-          <p>{profile || "在这里回看点单、评分和实际饮用量。"}</p>
-        </div>
-      </div>
-      <div className="tv-filters">
+      <div className="tv-filters tv-journal-tabs">
         <button
           className="tv-chip"
           type="button"
           aria-pressed={view === "orders"}
           onClick={() => setView("orders")}
         >
-          <ClipboardList size={15} /> 我的点单
+          <ClipboardList size={15} /> 历史订单
         </button>
         <button
           className="tv-chip"
           type="button"
-          aria-pressed={view === "drink"}
-          onClick={() => setView("drink")}
+          aria-pressed={view === "diy"}
+          onClick={() => setView("diy")}
         >
-          <BookOpen size={15} /> 饮酒记录
+          <GlassWater size={15} /> 我的自调
         </button>
       </div>
       {view === "orders" && (
         <>
           {!orders.length && (
             <div className="tv-empty">
-              <p>你还没有点单。吧台出品后，可以来这里评分和记录饮用量。</p>
+              <p>你还没有订单。</p>
               <button className="tv-primary" type="button" onClick={onMenu}>
                 查看酒单 <ArrowRight size={17} />
               </button>
@@ -312,56 +253,41 @@ export function DrinkJournal({
           ))}
         </>
       )}
-      {view === "drink" && (
-        <div className="tv-intake">
-          <label className="tv-field">
-            月份
-            <input
-              type="month"
-              value={month}
-              onChange={(event) =>
-                setMonth(event.target.value || currentMonth.format(new Date()))
-              }
-            />
-          </label>
-          <div className="tv-stat-grid">
-            <div>
-              <strong>{intake.portions}</strong>
-              <span>实饮杯数</span>
+      {view === "diy" && (
+        <>
+          {!creations.length && (
+            <div className="tv-empty">
+              <p>完成的自调配方会出现在这里。</p>
+              <button className="tv-primary" type="button" onClick={onDiy}>
+                自调一杯 <ArrowRight size={17} />
+              </button>
             </div>
-            <div>
-              <strong>{intake.days}</strong>
-              <span>饮酒天数</span>
-            </div>
-            <div>
-              <strong>
-                {intake.records.length > intake.unknown
-                  ? Math.round(intake.grams)
-                  : "—"}
-              </strong>
-              <span>估算纯酒精（克）</span>
-            </div>
-          </div>
-          {Boolean(intake.unknown) && (
-            <p className="tv-caption">
-              其中 {intake.unknown} 项缺少酒精数据，估算只统计其余记录。
-            </p>
           )}
-          {intake.records.map(({ day, item, portions }) => (
-            <div className="tv-order-item-name tv-intake-row" key={item.id}>
-              <span>
-                {item.name}
-                <small>{day}</small>
-              </span>
-              <strong>{portions} 杯</strong>
-            </div>
+          {creations.map(({ id, name, createdAt, recipe, serving, method }) => (
+            <article className="tv-order" key={id}>
+              <div className="tv-order-heading">
+                <div>
+                  <h2>{name}</h2>
+                  <time dateTime={createdAt} className="tv-caption">
+                    {date.format(new Date(createdAt))}
+                  </time>
+                </div>
+              </div>
+              <div className="tv-order-item">
+                <p>{recipe}</p>
+                <p className="tv-caption">
+                  {Object.values(serving).join(" · ")}
+                </p>
+                {method && (
+                  <details>
+                    <summary>调制步骤</summary>
+                    <p>{method}</p>
+                  </details>
+                )}
+              </div>
+            </article>
           ))}
-          {!intake.records.length && (
-            <p className="tv-empty">
-              这个月还没有确认过饮用量。可以在「我的点单」里选择实际喝了多少。
-            </p>
-          )}
-        </div>
+        </>
       )}
     </section>
   );

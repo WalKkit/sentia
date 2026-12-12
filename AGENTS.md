@@ -2,7 +2,7 @@
 
 ## START · 开发前先读
 
-- 当前产品是面向到店顾客和吧台的酒馆网站。顾客主流程为扫码、查看酒单、下单、等待出品、评分和记录实际饮用量。另有「和森下聊」与「自调一杯」。
+- 当前产品是面向到店顾客和吧台的酒馆网站。顾客主流程为扫码、查看酒单、下单、等待出品、评分和回看订单。另有「和森下聊」「自调一杯」与兴趣画像。
 - 先读[项目宪章](.specify/memory/constitution.md)，再用下方的功能前缀找代码入口。编写 Next.js 代码前阅读 `node_modules/next/dist/docs/` 的对应指南。业务决策或影响顾客体验的技术选择先与用户对齐。
 - 所有项目文档使用中文。查询外部技术资料时，依次查本地 skill、Context7 和网页。项目采用 Next.js 16.5 App Router、React 19、TypeScript、Tailwind CSS 4、shadcn/ui、lucide-react 与 Biome 2。
 
@@ -47,8 +47,8 @@
 
 ## RATING · 认领、评分与口味画像
 
-- **已接入。** 点单人可分享单杯认领链接，桌友登录后认领。认领人可在出品后打 1–5 分、选风味标签并写短评。顾客页提交评分后刷新口味画像，推荐使用当前账号的近期评分。性别和出生日期仅保存在注册资料中。
-- **前端与接口** · [我的记录](components/tavern/journal.tsx)、[顾客页](components/tavern/guest.tsx) 的 `refreshTasteProfile`、[酒馆 API](app/api/tavern/route.ts) 的 `claim`、`rating` 与 `recommend`。AI 画像见 [ai.ts](lib/tavern/ai.ts) 的 `tavernPreference`，本地口味权重见 [orders.ts](lib/tavern/orders.ts) 的 `localPreference`。
+- **已接入。** 点单人可分享单杯认领链接，桌友登录后认领。认领人可在出品后打 1–5 分、选风味标签并写短评。森下推荐和「我的画像」里的口味使用当前账号的近期评分。性别和出生日期仅保存在注册资料中。
+- **前端与接口** · [历史订单](components/tavern/journal.tsx)、[酒馆 API](app/api/tavern/route.ts) 的 `claim`、`rating` 与 `recommend`。AI 推荐见 [ai.ts](lib/tavern/ai.ts) 的 `tavernPreference`，本地口味权重见 [orders.ts](lib/tavern/orders.ts) 的 `localPreference`。
 
 ## CHAT · 森下聊天与推荐
 
@@ -58,23 +58,28 @@
 - **规则与接口** · [chat.ts](lib/tavern/chat.ts) 定义开场及选项；[ai.ts](lib/tavern/ai.ts) 的 `hostPersona` 和 `chatWithHost` 定义人设、候选校验与本地兜底；[酒馆 API](app/api/tavern/route.ts) 的 `chat` 读取顾客近期评分。
 - **模型入口** · [env.ts](lib/requesty/env.ts) 读取服务端配置，[client.ts](lib/requesty/client.ts) 请求模型。优先使用 DeepSeek，默认模型 `deepseek-flash`，未设置 DeepSeek 密钥时兼容旧 Requesty 配置。
 
+## PROFILE · 顾客喜好和兴趣画像
+
+- **已接入。** 聊天中明确说出的喜好与兴趣会自动记入顾客账号。点聊天页的「我的画像」可查看、删除兴趣条目，并查看基于近期评分的口味。长期保存的聊天画像限喜好和兴趣条目。
+- **入口和规则** · [聊天页](components/tavern/chat.tsx)、[我的画像](components/tavern/chat-profile.tsx)、[明确喜好提取](lib/tavern/interests.ts)。[酒馆 API](app/api/tavern/route.ts) 在 `chat` 保存新条目，通过 `view=profile` 读取，`forget-interest` 删除单项。
+
 ## DIY · 自调材料、完成配方与统一售价
 
-- **已接入。** 八类共 63 种材料，另有杯型、冰块、装饰。选料时森下在紧凑提示区用角色动作和风味提示接话，每种材料加进杯后即可拖动用量滑杆。杯中配比图随用量更新，并显示液体用量、杯中占用与冰融前估算酒精度。手机底栏可跳到杯中配比。
+- **已接入。** 八类共 63 种材料，另有杯型、冰块、装饰。加料时森下在紧凑提示区向右转身并接话，每种材料加进杯后即可拖动用量滑杆。杯中配比图随用量更新，并显示液体用量、杯中占用与冰融前估算酒精度。手机底栏可跳到杯中配比。
 - **调配与起名。** 加料、换杯或换冰超出容量时自动缩减用量，滑杆按剩余杯容量限制可加量。点「请森下调配」后，森下生成用量、酒名、调制步骤和风味评分，完成后直接进入起名。模型不可用或配方未通过校验时使用本地配比。顾客也可点「完成我的配方」保留手调用量，再自己起名或留空使用建议名。
 - **统一售价。** 顾客进入调配台即看到单杯售价，默认 ¥38，吧台可调整。已设的正数最低售价会沿用为统一售价，历史订单按提交时的售价保存。吧台继续按实际材料用量查看成本。
-- **状态** · 同一桌次切换页签保留选料、用量、出品选项、已完成配方和酒名，进行中的调配会继续。调整配方后须重新完成，提交订单后清除已使用的调配结果和相应酒名。
+- **状态** · 同一桌次切换页签保留选料、用量、出品选项、已完成配方和酒名，进行中的调配会继续。每份完成的配方会保存到「我的自调」，可在下单前保存自定义酒名。调整配方后须重新完成，提交订单后清除调配台中已使用的调配结果。
 - **前端和素材** · [studio.tsx](components/tavern/studio.tsx)、[森下角色播放器](components/tavern/chat-pet.tsx)、[调配台样式](app/tavern.css)、[顾客页挂载与点单](components/tavern/guest.tsx)、[杯型、冰块与装饰索引](lib/mixology/game-assets.ts)。
 - **材料、模型与定价** · [materials.ts](lib/tavern/materials.ts) 定义类别、参考成本、原料浓度和用量范围，[ai.ts](lib/tavern/ai.ts) 的 `suggestRecipe` 生成配方，[diy.ts](lib/tavern/diy.ts) 处理容量适配、浓度和成本。[酒馆 API](app/api/tavern/route.ts) 的 `quote` 验算配方并按统一售价保存限时草稿，`placeOrder` 保存酒名和实际下单配方。[store.ts](lib/tavern/store.ts) 读取旧价并保留历史订单。现有材料的吧台经营设置随目录扩充保留，新材料使用演示成本和原料浓度，可在吧台调整。
 
-## JOURNAL · 饮用记录与称号
+## JOURNAL · 历史订单与我的自调
 
-- **已接入。** 「我的记录」按上海时区和出品日期汇总用户主动填写的实际饮用份量。已知单杯纯酒精量时换算为克，未知时仍计份量。称号由风味反馈或出品的自调作品决定。
-- **入口和规则** · [我的记录](components/tavern/journal.tsx) 展示订单、月记录和称号；[酒馆 API](app/api/tavern/route.ts) 的 `consume` 保存份量；[orders.ts](lib/tavern/orders.ts) 的 `monthlyIntake` 负责统计。
+- **已接入。** My Drink 展示「历史订单」和「我的自调」。订单显示桌号、日期、金额和出品状态，单杯认领和评分在订单内操作。自调配方可回看酒名、原料配比、出品选项和步骤，旧订单里的自调作品也会显示。
+- **入口和规则** · [我的记录](components/tavern/journal.tsx)、[酒馆 API](app/api/tavern/route.ts) 的顾客视图、`quote` 和 `name-creation`、[配方快照](lib/tavern/orders.ts)。过往饮用量数据与原接口留存供兼容。
 
 ## DATA · 本地持久化与服务端配置
 
-- **当前使用。** [store.ts](lib/tavern/store.ts) 把顾客账号、会话、订单、配置与报价保存在忽略提交的 `.sentia/tavern.json`。单个 Next.js 进程供顾客和吧台共享。顾客订单、评分与饮用记录用账号 ID 关联，浏览器使用会话 Cookie。[transport.ts](lib/tavern/transport.ts) 是前端请求与响应类型入口。
+- **当前使用。** [store.ts](lib/tavern/store.ts) 把顾客账号、会话、订单、配置、报价、自调作品和兴趣条目保存在忽略提交的 `.sentia/tavern.json`。单个 Next.js 进程供顾客和吧台共享。顾客订单、评分、作品与兴趣用账号 ID 关联，浏览器使用会话 Cookie。[transport.ts](lib/tavern/transport.ts) 是前端请求与响应类型入口。
 - [环境变量模板](.env.example) 列出模型、吧台与演示账号配置。服务端密钥和演示密码摘要保存在 `.env.local`，禁止提交、传给浏览器或使用 `NEXT_PUBLIC_` 前缀。吧台未配置密钥时，本地生成 `.sentia/bar-key`。需要指定桌码地址时配置 `SENTIA_TABLE_ORIGIN`。
 - **保留集成。** [Supabase 客户端](lib/supabase)与 [会话代理](proxy.ts) 使用 Publishable Key，遵守 RLS。新增公开表时须启用 RLS 并按业务授权。酒馆业务使用上述本地存储。Supabase 连通性可用 `npm run check:supabase` 验证。
 
@@ -95,7 +100,7 @@
 | --- | --- | --- |
 | [localhost:3000](http://localhost:3000/table/01) | 主工作区的局域网生产入口 | 本轮未启动生产服务 |
 | [127.0.0.1:3012](http://127.0.0.1:3012/table/01) | 主工作区开发入口，Webpack | 本轮未启动此端口 |
-| [127.0.0.1:3101](http://127.0.0.1:3101/table/01) | `/private/tmp/sentia-style.EELJ95`，独立开发预览 | 已同步酒卡取景和角色改名，原地址实测显示「森下推荐」 |
+| [127.0.0.1:3101](http://127.0.0.1:3101/table/01) | `/private/tmp/sentia-style.EELJ95`，独立开发预览 | 已同步历史订单、自调档案、兴趣画像和右转动作 |
 
 <a id="check"></a>
 
@@ -116,6 +121,7 @@
 - **顾客账号（2026-12-12）** · lint、类型检查和 49 项核心单测通过。内置浏览器用隔离数据验证登录前只展示入口、未满 18 岁的出生日期被拒、填写性别和出生日期后可注册、扫码桌号保留、吧台接单出品。评分与半杯饮用量保存后，在独立浏览器会话登录可找回记录及本地口味画像，演示账号看不到测试账号订单。接口实测拒绝未登录的酒单和点单请求。主工作区在 390 × 844 视口验证注册表单与提交按钮，3012 与 3101 均实测演示账号登录和退出。
 - **同事版前端适配（2026-12-12）** · lint、类型检查和 49 项核心单测通过。内置浏览器核对 390 × 844 与 1366 × 900 的欢迎页和聊天页。在隔离数据中实测欢迎页跳转、注册、酒单筛选、配方详情、扫码点单、快捷推荐、推荐打开配方、切页保留聊天、自调反馈与用量滑杆、自定义酒名按 ¥38 提交、吧台确认出品和顾客评分。聊天推荐使用本地回应。另在 3101 原地址确认新版欢迎页可打开。
 - **酒卡与森下（2026-12-12）** · lint、类型检查和 49 项核心单测通过。内置浏览器核对桌面酒单的海风、老广场和特立尼达酸，以及 590 × 844 单列酒单中午后之死的杯口和杯底，配方详情可正常打开。实测桌面点按森下触发跃动，390 × 844 聊天页角色、输入框与发送按钮均在首屏。快捷推荐与「请森下调配」实测走本地配方和推荐，线上模型人设已更新，待独立验证。
+- **历史订单、自调与兴趣画像（2026-12-12）** · lint、类型检查和 50 项核心单测通过。内置浏览器于 390 × 844 视口核对历史订单和旧订单自调、加料向右转身、未下单配方保存及刷新后找回。实测新自调下单后只保留一个档案，显示下单时的酒名。聊天使用本地回应，自动保存两条明确兴趣，测试经历未入画像。接口实测未登录拦截、账号隔离和单项删除。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

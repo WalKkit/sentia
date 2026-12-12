@@ -72,6 +72,7 @@ export function DiyStudio({
   submittedQuotes,
   showDock,
   openCart,
+  onSaved,
 }: {
   username: string;
   options: BuildOptions;
@@ -81,6 +82,7 @@ export function DiyStudio({
   submittedQuotes: string[];
   showDock: boolean;
   openCart: () => void;
+  onSaved: () => void;
 }) {
   const [build, setBuild] = useState<Build>(() => ({
     ...defaultBuild,
@@ -101,6 +103,7 @@ export function DiyStudio({
   const [quote, setQuote] = useState<QuotedDrink>();
   const [amounts, setAmounts] = useState<RecipeAmount[]>([]);
   const [name, setName] = useState("");
+  const [savingName, setSavingName] = useState(false);
   const [pending, setPending] = useState<"suggest" | "finish">();
   const busy = pending !== undefined;
   const [error, setError] = useState<{ message: string; inQuote?: boolean }>();
@@ -243,6 +246,7 @@ export function DiyStudio({
       if (current !== request.current) return;
       if (suggest && response.custom.lines) setAmounts(response.custom.lines);
       setQuote(response);
+      onSaved();
       speak(
         suggest ? "调好了！给这杯起个名吧。" : "这杯配方定好了，给它起个名吧。",
         "hello",
@@ -262,6 +266,37 @@ export function DiyStudio({
     if (!quote) return;
     if (quoted) openCart();
     else add(quote, name.trim());
+  }
+
+  async function saveName() {
+    const text = name.trim();
+    if (!quote || !text || savingName) return;
+    const { id } = quote;
+    setSavingName(true);
+    setError(undefined);
+    try {
+      await tavernApi(
+        "",
+        { action: "name-creation", id, name: text },
+        username,
+      );
+      setQuote((current) =>
+        current?.id === id
+          ? {
+              ...current,
+              custom: {
+                ...current.custom,
+                review: { ...current.custom.review, name: text },
+              },
+            }
+          : current,
+      );
+      onSaved();
+    } catch (failure) {
+      setError({ message: (failure as Error).message, inQuote: true });
+    } finally {
+      setSavingName(false);
+    }
   }
 
   return (
@@ -549,19 +584,29 @@ export function DiyStudio({
                   value={quoted ? name.trim() || review.name : name}
                   placeholder="输入酒名"
                   aria-describedby={quoted ? undefined : "diy-name-hint"}
-                  disabled={quoted}
+                  disabled={quoted || savingName}
                   onChange={(event) => setName(event.target.value)}
                 />
                 {!quoted && (
                   <span id="diy-name-hint">
-                    留空就用建议名「{review.name}」。
+                    已保存到「我的自调」· {review.name}
                   </span>
                 )}
               </div>
+              {!quoted && name.trim() && name.trim() !== review.name && (
+                <button
+                  className="tv-outline"
+                  type="button"
+                  disabled={savingName}
+                  onClick={() => void saveName()}
+                >
+                  {savingName ? "正在保存…" : "保存酒名"}
+                </button>
+              )}
               <button
                 className="tv-primary"
                 type="button"
-                disabled={!ready}
+                disabled={!ready || savingName}
                 onClick={handleQuote}
               >
                 {quoted ? "查看点单" : `加入点单 · ${money(quote.price)}`}

@@ -34,6 +34,31 @@ export type CustomDrink = {
   abv?: number;
 };
 
+export type DiyCreation = {
+  id: string;
+  createdAt: string;
+  name: string;
+  recipe: string;
+  serving: Pick<Build, "glass" | "ice" | "garnish">;
+  method?: string;
+};
+
+export function diyCreation(
+  id: string,
+  drink: CustomDrink,
+  createdAt: string,
+): DiyCreation {
+  const { glass, ice, garnish } = drink.build;
+  return {
+    id,
+    createdAt,
+    name: drink.review.name,
+    recipe: drink.recipe,
+    serving: { glass, ice, garnish },
+    method: drink.method,
+  };
+}
+
 export type OrderItem = {
   id: string;
   kind: "menu" | "custom";
@@ -47,6 +72,7 @@ export type OrderItem = {
   cost?: number;
   alcoholMl: number | null;
   custom?: CustomDrink;
+  creationId?: string;
   rating?: Rating;
   consumed?: number;
 };
@@ -78,6 +104,16 @@ export type Preference = {
 export type Tasting = Pick<OrderItem, "name" | "tags" | "menuId"> & {
   rating: Rating;
 };
+
+export function recentTastings(orders: Order[], customer: string): Tasting[] {
+  return guestOrders(orders, customer)
+    .flatMap((order) => order.items)
+    .flatMap(({ mine, rating, name, menuId, tags }) =>
+      mine && rating ? [{ name, menuId, tags, rating }] : [],
+    )
+    .sort((a, b) => b.rating.at.localeCompare(a.rating.at))
+    .slice(0, 24);
+}
 
 export function guestOrders(orders: Order[], customer: string): GuestOrder[] {
   return orders

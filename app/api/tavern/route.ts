@@ -31,11 +31,19 @@ import {
   isAdultBirthDate,
 } from "@/lib/tavern/customer-profile";
 import { DiyError, drinkNameLimit } from "@/lib/tavern/diy";
+import {
+  type InterestProfile,
+  interestLength,
+  statedInterests,
+} from "@/lib/tavern/interests";
 import type { RecipeAmount } from "@/lib/tavern/materials";
 import {
+  diyCreation,
   guestOrders,
+  localPreference,
   moveOrder,
   type OrderItem,
+  recentTastings,
   type Status,
 } from "@/lib/tavern/orders";
 import {
@@ -154,6 +162,19 @@ function tableOrigin(request: NextRequest) {
 
 function guestView(tavern: Tavern, customer: string) {
   const { pricing } = tavern;
+  const creations = tavern.creations
+    .filter((entry) => entry.customer === customer)
+    .map(({ customer: _customer, ...entry }) => entry);
+  const known = new Set(creations.map((entry) => entry.id));
+  for (const order of tavern.orders) {
+    if (order.customer !== customer) continue;
+    for (const item of order.items) {
+      if (!item.custom || (item.creationId && known.has(item.creationId)))
+        continue;
+      const entry = diyCreation(item.id, item.custom, order.placedAt);
+      creations.push({ ...entry, name: item.name });
+    }
+  }
   const ingredient = ({
     id,
     label,
@@ -183,6 +204,20 @@ function guestView(tavern: Tavern, customer: string) {
       ),
     },
     orders: guestOrders(tavern.orders, customer),
+    creations: creations.sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  };
+}
+
+function interestProfile(tavern: Tavern, customer: string): InterestProfile {
+  return {
+    interests: tavern.interests
+      .filter((entry) => entry.customer === customer)
+      .map((entry) => entry.text),
+    taste: localPreference(
+      tavern.menu,
+      recentTastings(tavern.orders, customer),
+      "",
+    ).profile,
   };
 }
 
@@ -256,9 +291,13 @@ export async function GET(request: NextRequest) {
     const account = getCustomer(data, token);
     if (kind === "customer")
       return respond({ username: account?.username ?? null });
-    return account && matchesAccount(request, account.username)
-      ? respond(guestView(data, account.id))
-      : signInRequired();
+    if (!account || !matchesAccount(request, account.username))
+      return signInRequired();
+    return respond(
+      kind === "profile"
+        ? interestProfile(data, account.id)
+        : guestView(data, account.id),
+    );
   } catch (error) {
     return fail(error);
   }
@@ -377,6 +416,12 @@ function updateBar(action: string, input: Record<string, unknown>) {
   });
 }
 
+function customDrinkName(value: unknown) {
+  const name = short(value === undefined ? "" : value, drinkNameLimit);
+  if (/[\r\n]/.test(name)) invalid("酒名请写在一行内。");
+  return name;
+}
+
 function placeOrder(input: Record<string, unknown>, customer: string) {
   const table = oneOf(input.table, tables);
   const requestId = short(input.requestId, 36);
@@ -427,18 +472,19 @@ function placeOrder(input: Record<string, unknown>, customer: string) {
           usedDrafts.has(draft.id)
         )
           invalid("自调配方已失效，请在调配台重新完成后加入点单。");
-        const customName =
-          line.customName === undefined
-            ? ""
-            : short(line.customName, drinkNameLimit);
-        if (/[\r\n]/.test(customName)) invalid("酒名请写在一行内。");
-        const name = customName || draft.custom.review.name;
+        const name =
+          customDrinkName(line.customName) || draft.custom.review.name;
+        const creation = data.creations.find(
+          (entry) => entry.id === draft.id && entry.customer === customer,
+        );
+        if (creation) creation.name = name;
         usedDrafts.add(draft.id);
         items.push({
           id: randomUUID(),
           drinker: customer,
           claimCode: randomBytes(16).toString("hex"),
           kind: "custom",
+          creationId: draft.id,
           name,
           tags: draft.tags,
           price: draft.price,
@@ -551,29 +597,44 @@ export async function POST(request: NextRequest) {
         return session(request, respond({ ok: true }), staffCookie, "", 0);
       return respond(updateBar(action, input));
     }
-    const account = token ? getCustomer(readTavern(), token) : undefined;
-    if (!account || !matchesAccount(request, account.username))
+    const tavern = token ? readTavern() : undefined;
+    const account = tavern && getCustomer(tavern, token);
+    if (!tavern || !account || !matchesAccount(request, account.username))
       return signInRequired();
     const customer = account.id;
     if (action === "order") return respond(placeOrder(input, customer));
+    if (action === "forget-interest") {
+      const interest = short(input.interest, interestLength);
+      return respond(
+        editTavern((data) => {
+          data.interests = data.interests.filter(
+            (entry) => entry.customer !== customer || entry.text !== interest,
+          );
+          return interestProfile(data, customer);
+        }),
+      );
+    }
+    if (action === "name-creation") {
+      const name = customDrinkName(input.name);
+      if (!name) invalid("请填写酒名。");
+      return respond(
+        editTavern((data) => {
+          const creation = data.creations.find(
+            (entry) => entry.id === input.id && entry.customer === customer,
+          );
+          if (!creation) invalid("这杯自调配方无法查看。");
+          creation.name = name;
+          const draft = data.drafts.find(
+            (entry) => entry.id === creation.id && entry.customer === customer,
+          );
+          if (draft) draft.custom.review.name = name;
+          return { ok: true };
+        }),
+      );
+    }
     if (action === "recommend" || action === "chat") {
-      const { menu, orders } = readTavern();
-      const tastings = guestOrders(orders, customer)
-        .flatMap((order) => order.items)
-        .flatMap((item) =>
-          item.mine && item.rating
-            ? [
-                {
-                  name: item.name,
-                  menuId: item.menuId,
-                  tags: item.tags,
-                  rating: item.rating,
-                },
-              ]
-            : [],
-        )
-        .sort((a, b) => b.rating.at.localeCompare(a.rating.at))
-        .slice(0, 24);
+      const { menu, orders, interests } = tavern;
+      const tastings = recentTastings(orders, customer);
       if (action === "recommend") {
         return respond(
           await tavernPreference(menu, tastings, short(input.cue ?? "", 120)),
@@ -614,15 +675,28 @@ export async function POST(request: NextRequest) {
             : oneOf(selections.strength, chatOptions.strength),
       };
 
-      return respond(
-        await chatWithHost(
-          menu,
-          tastings,
-          turns,
-          choices,
-          input.guided === true,
-        ),
+      const guided = input.guided === true;
+      const reported = guided ? [] : statedInterests(last.text);
+      const newInterests = reported.filter(
+        (text) =>
+          !interests.some(
+            (entry) => entry.customer === customer && entry.text === text,
+          ),
       );
+      const savedInterests = newInterests.length
+        ? editTavern((data) => {
+            const added = newInterests.filter(
+              (text) =>
+                !data.interests.some(
+                  (entry) => entry.customer === customer && entry.text === text,
+                ),
+            );
+            data.interests.push(...added.map((text) => ({ customer, text })));
+            return added;
+          })
+        : [];
+      const reply = await chatWithHost(menu, tastings, turns, choices, guided);
+      return respond({ ...reply, savedInterests });
     }
     if (action === "quote") {
       const build = buildInput(input.build);
@@ -673,6 +747,10 @@ export async function POST(request: NextRequest) {
           alcoholMl: quote.alcoholMl,
           tags: quote.tags,
           custom,
+        });
+        data.creations.push({
+          ...diyCreation(id, custom, new Date().toISOString()),
+          customer,
         });
       });
       return respond({

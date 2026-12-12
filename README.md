@@ -29,6 +29,8 @@ npm run dev
 
 `npm install` 会通过 `prepare` 注册提交检查钩子。`.env.local` 留空模板也能启动；要启用森夏的模型回复，填入 `DEEPSEEK_API_KEY`。未设置 `SENTIA_BAR_KEY` 时，吧台密钥自动生成在 `.sentia/bar-key`。
 
+自调酒照片使用火山引擎即梦文生图 3.1。在智能视觉控制台开通相应能力后，将有智能视觉权限的 API Key Secret 填入 `.env.local` 的 `VOLCENGINE_JIMENG_API_KEY`。
+
 打开 [顾客入口](http://localhost:3000/table/01) 后，确认酒馆条款并登录或注册账号即可点单。[吧台入口](http://localhost:3000/bar) 使用吧台密钥。开发前先阅读 `AGENTS.md`，并随项目进度更新它。
 
 `.env.local` 与 `.sentia/` 已被 `.gitignore` 排除，不要提交密钥或本地订单数据。

@@ -7,8 +7,8 @@ import {
   type ChatTurn,
   chatOptions,
 } from "./chat";
-import { defaultAmounts, priceRecipe, recipeContext } from "./diy";
-import type { RecipeAmount } from "./materials";
+import { defaultAmounts, formatAbv, priceRecipe, recipeContext } from "./diy";
+import type { DiyMaterial, RecipeAmount } from "./materials";
 import {
   localPreference,
   type Preference,
@@ -259,17 +259,20 @@ export async function suggestRecipe(
   build: Build,
   pricing: Pricing,
   fixedAmounts?: RecipeAmount[],
+  referenceAmounts?: RecipeAmount[],
 ) {
   const context = recipeContext(build, pricing);
-  const startingAmounts = fixedAmounts ?? defaultAmounts(build, pricing);
+  const startingAmounts =
+    fixedAmounts ?? referenceAmounts ?? defaultAmounts(build, pricing);
+  const startingQuote = priceRecipe(build, pricing, startingAmounts);
   if (!fixedAmounts) {
     try {
       const result = object(
         await complete(
-          '你是森夏，Sentia 酒馆善解人意且专业的调酒师。顾客选好了材料，请完整使用每一种，只调整用量，不能增加未选材料。给一杯酒建议配比与调制方式，考虑原料酒精度（abv 为体积百分比）、酒感、酸甜平衡、杯容量、冰块与原料相容性。所有 amount 必须在对应 min 与 max 之间，ml/g 以 0.5 为步长，片/叶为整数。总占用量须在容量以内，g按1ml，片/叶按2ml估算。气泡饮料在摇和之后添加。评估是配方风味预测，不能声称尝过。只返回 JSON {"name":"十字内的酒名","score":0到100整数,"comment":"两句点评和改进建议","method":"简洁调制步骤","amounts":[{"id":"所选材料ID","amount":数字}]}。不要计算或返回价格、成本。',
+          '你是森夏，Sentia 酒馆专业又亲切的调酒师。以顾客当前用量为起点，保留每种已选材料。根据原料酒精度（abv 为体积百分比）、酒感、酸甜、杯容量、冰块和原料相容性调整用量。amount 须在对应 min 与 max 内，ml/g 以 0.5 为步长，片/叶为整数。总占用量须在容量以内，g按1ml，片/叶按2ml。气泡留到摇和后加。只根据你返回的最终配比评分，用其中确实存在的材料和用量解释预计的酒感、酸甜或其他主导风味。单一原料直接评价其特点。给一条具体调整建议，明确原料和增减方向，只在下一次尝试时才可建议另加新材料。不要把未选材料当成已经在杯里的成分，不要把调整前后的用量写反。只预计风味，不能声称尝过。只返回 JSON {"name":"十字内的酒名","score":0到100整数,"comment":"一句具体风味点评","suggestion":"一句具体的调整建议","method":"简洁调制步骤","amounts":[{"id":"所选材料ID","amount":数字}]}。不要返回价格、成本。',
           {
             selected: context.materials.map(
-              ({ id, label, group, unit, min, max, abv }) => ({
+              ({ id, label, group, unit, min, max, abv, tags }) => ({
                 id,
                 label,
                 group,
@@ -277,6 +280,7 @@ export async function suggestRecipe(
                 min,
                 max,
                 abv,
+                tags,
               }),
             ),
             referenceAmounts: startingAmounts,
@@ -309,6 +313,7 @@ export async function suggestRecipe(
           name: phrase(result.name, 10),
           score: result.score,
           comment: phrase(result.comment, 220),
+          suggestion: phrase(result.suggestion, 150),
           source: "ai" as const,
         },
       };
@@ -316,7 +321,7 @@ export async function suggestRecipe(
       // 模型不可用或配方未通过校验时，使用服务器的起始配比。
     }
   }
-  const quote = priceRecipe(build, pricing, startingAmounts);
+  const quote = startingQuote;
   const first = context.materials[0];
   const second = context.materials.find(
     (item) => item !== first && item.group !== "base",
@@ -326,19 +331,76 @@ export async function suggestRecipe(
     : `${first.label}自调`;
   const review: Review = fixedAmounts
     ? { name, source: "manual" }
-    : {
-        name,
-        score: quote.warnings.some((message) => message.includes("乳制品"))
-          ? 60
-          : 75,
-        comment:
-          "已给出起始配比，实际酸甜和香气请吧台试调确认，可再按个人口味微调。",
-        source: "local",
-      };
+    : { name, source: "local", ...localRecipeReview(quote, context.materials) };
   return {
     quote,
     method:
       "请吧台根据所选材料确认摇和、搅拌或直接兑和。含气泡材料时最后加入，轻搅后放装饰。",
     review,
+  };
+}
+
+function localRecipeReview(
+  quote: ReturnType<typeof priceRecipe>,
+  materials: DiyMaterial[],
+) {
+  const amount = (item: DiyMaterial) =>
+    quote.lines.find((line) => line.id === item.id)?.amount ?? 0;
+  const acid =
+    materials.find((item) => item.group === "acid") ??
+    materials
+      .filter((item) => item.group === "fruit" && item.tags.includes("偏酸"))
+      .sort((a, b) => amount(b) - amount(a))[0];
+  const sweet = materials
+    .filter((item) => item.group === "sweet" || item.tags.includes("偏甜"))
+    .sort((a, b) => amount(b) - amount(a))[0];
+  const base = materials.find((item) => item.abv > 0);
+  const dairyWarning = quote.warnings.find((text) => text.includes("乳制品"));
+  if (dairyWarning)
+    return {
+      score: 60,
+      comment: "酸味材料遇到乳制品，口感可能会变得不够顺滑。",
+      suggestion: dairyWarning,
+    };
+  if (quote.abv >= 24 && base)
+    return {
+      score: 72,
+      comment: `${base.label}的酒感预计比较突出，冰融前约 ${formatAbv(quote.abv)}。`,
+      suggestion: "想让入口柔一点，可以少放约 5 ml 基酒，或用少量饮用水兑开。",
+    };
+  const acidMl = acid ? amount(acid) : 0;
+  const acidity = acid?.group === "fruit" ? acidMl / 3 : acidMl;
+  const sweetAmount = sweet ? amount(sweet) : 0;
+  if (acid && acidity >= 10 && acidity > sweetAmount * 1.5)
+    return {
+      score: 74,
+      comment: `${acid.label}用了 ${acidMl} ml，预计入口偏酸、收口较利落。`,
+      suggestion: `想柔和一点，可以先少放约 5 ml ${acid.label}。`,
+    };
+  if (sweet && sweetAmount >= 10 && sweetAmount > acidity * 1.5)
+    return {
+      score: 76,
+      comment: `${sweet.label}的用量较明显，预计入口偏甜，尾味会更圆润。`,
+      suggestion: `想清爽一点，可以先少放约 5 ${sweet.unit} ${sweet.label}。`,
+    };
+  if (
+    acid &&
+    sweet &&
+    acidity >= 5 &&
+    sweetAmount >= 5 &&
+    acidity <= sweetAmount * 1.5 &&
+    sweetAmount <= acidity * 1.5
+  )
+    return {
+      score: 90,
+      comment: `${acid.label}的酸味有${sweet.label}的甜味衬托，预计酸甜比较协调。`,
+      suggestion: `喜欢更爽口的话，可以略减${sweet.label}再试。`,
+    };
+  const dominant = [...materials].sort((a, b) => amount(b) - amount(a))[0];
+  return {
+    score: 78,
+    comment: `预计以${dominant.label}的味道为主。`,
+    suggestion:
+      "想增加一点层次，可以从少量柑橘汁或茶开始，再按自己的口味调整。",
   };
 }

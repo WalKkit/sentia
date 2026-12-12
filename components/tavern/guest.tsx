@@ -18,6 +18,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { categories, type MenuItem, money, tables } from "@/lib/tavern/catalog";
+import type { DiyPhotoStatus } from "@/lib/tavern/orders";
 import {
   type GuestView,
   type QuotedDrink,
@@ -25,6 +26,7 @@ import {
   tavernApi,
 } from "@/lib/tavern/transport";
 import { TavernChat } from "./chat";
+import { DiyPhoto } from "./diy-photo";
 import { GuestEntry } from "./guest-entry";
 import { DrinkJournal } from "./journal";
 import { DiyStudio } from "./studio";
@@ -131,6 +133,9 @@ function TavernVisit({
   const [category, setCategory] = useState("全部酒款");
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [photoStarts, setPhotoStarts] = useState<
+    Partial<Record<string, "pending" | "failed">>
+  >({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -176,6 +181,49 @@ function TavernVisit({
   }, [reload]);
 
   useEffect(loadMenu, [loadMenu]);
+
+  const pendingPhotos =
+    data?.creations
+      .filter((entry) => entry.photo === "pending")
+      .map((entry) => entry.id)
+      .join(",") ?? "";
+  useEffect(() => {
+    if (!pendingPhotos) return;
+    let stopped = false;
+    let timer: number;
+    async function check() {
+      try {
+        const results = await Promise.all(
+          pendingPhotos
+            .split(",")
+            .map((id) =>
+              tavernApi<{ photo: DiyPhotoStatus }>(
+                "",
+                { action: "check-diy-photo", id },
+                username,
+              ),
+            ),
+        );
+        if (!stopped && results.some(({ photo }) => photo !== "pending"))
+          await reload();
+      } catch (error) {
+        if (
+          !stopped &&
+          error instanceof TavernRequestError &&
+          error.status === 401
+        ) {
+          onSessionLost();
+          return;
+        }
+      }
+      if (!stopped) timer = window.setTimeout(() => void check(), 4000);
+    }
+    timer = window.setTimeout(() => void check(), 4000);
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [onSessionLost, pendingPhotos, reload, username]);
 
   useEffect(() => {
     if (
@@ -304,7 +352,7 @@ function TavernVisit({
   }
 
   function addCustom(item: QuotedDrink, customName: string) {
-    if (cart.some((line) => line.id === item.id)) return;
+    if (busy || cart.some((line) => line.id === item.id)) return;
     changeCart({
       kind: "custom",
       id: item.id,
@@ -313,7 +361,34 @@ function TavernVisit({
       customName: customName || undefined,
       quantity: 1,
     });
-    setCartOpen(true);
+    openCart();
+    if (!photoFor(item.id)) void startPhoto(item.id, customName);
+  }
+
+  function photoFor(id: string) {
+    const starting = photoStarts[id];
+    if (starting === "pending") return starting;
+    return data?.creations.find((entry) => entry.id === id)?.photo ?? starting;
+  }
+
+  async function startPhoto(id: string, name = "") {
+    if (photoFor(id) === "pending" || photoFor(id) === "ready") return;
+    setPhotoStarts((current) => ({ ...current, [id]: "pending" }));
+    try {
+      await tavernApi("", { action: "start-diy-photo", id, name }, username);
+      await reload();
+      setPhotoStarts((current) => {
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    } catch (failure) {
+      if (failure instanceof TavernRequestError && failure.status === 401) {
+        onSessionLost();
+        return;
+      }
+      setPhotoStarts((current) => ({ ...current, [id]: "failed" }));
+    }
   }
 
   const menu = data?.menu ?? [];
@@ -578,6 +653,7 @@ function TavernVisit({
                 add={addCustom}
                 cartIds={cart.map((line) => line.id)}
                 onSaved={() => void reload().catch(() => undefined)}
+                photoFor={photoFor}
               />
             </div>
             {tab === "journal" && (
@@ -587,6 +663,8 @@ function TavernVisit({
                 save={save}
                 onMenu={() => navigate("menu")}
                 onDiy={() => navigate("diy")}
+                photoFor={photoFor}
+                retryPhoto={(id) => void startPhoto(id)}
               />
             )}
           </>
@@ -704,32 +782,44 @@ function TavernVisit({
             ) : (
               <>
                 {cart.map((line) => (
-                  <div key={line.id} className="tv-cart-line">
-                    <span>
-                      {line.name}
-                      <small>{money(line.price)}</small>
-                    </span>
-                    <div>
-                      <button
-                        type="button"
-                        aria-label={`减少${line.name}`}
-                        disabled={busy}
-                        onClick={() => changeCart(line, -1)}
-                      >
-                        −
-                      </button>
-                      <b>{line.quantity}</b>
-                      {line.kind === "menu" && (
+                  <div key={line.id} className="tv-cart-item">
+                    <div className="tv-cart-line">
+                      <span>
+                        {line.name}
+                        <small>{money(line.price)}</small>
+                      </span>
+                      <div>
                         <button
                           type="button"
-                          aria-label={`增加${line.name}`}
+                          aria-label={`减少${line.name}`}
                           disabled={busy}
-                          onClick={() => changeCart(line)}
+                          onClick={() => changeCart(line, -1)}
                         >
-                          +
+                          −
                         </button>
-                      )}
+                        <b>{line.quantity}</b>
+                        {line.kind === "menu" && (
+                          <button
+                            type="button"
+                            aria-label={`增加${line.name}`}
+                            disabled={busy}
+                            onClick={() => changeCart(line)}
+                          >
+                            +
+                          </button>
+                        )}
+                      </div>
                     </div>
+                    {line.kind === "custom" && (
+                      <DiyPhoto
+                        id={line.id}
+                        name={line.name}
+                        status={photoFor(line.id)}
+                        onRetry={() =>
+                          void startPhoto(line.id, line.customName)
+                        }
+                      />
+                    )}
                   </div>
                 ))}
                 <div className="tv-cart-total">

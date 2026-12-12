@@ -67,6 +67,7 @@ export async function tavernApi<T>(
     headers,
     method: action ? "POST" : "GET",
     body: action ? JSON.stringify(action) : undefined,
+    keepalive: action?.action === "start-diy-photo",
   });
   const data = await response.json();
   if (!response.ok)

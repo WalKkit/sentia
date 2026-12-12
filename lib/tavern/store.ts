@@ -53,7 +53,10 @@ export type Tavern = {
   revision: number;
   orders: Order[];
   drafts: Draft[];
-  creations: (DiyCreation & { customer: string })[];
+  creations: (DiyCreation & {
+    customer: string;
+    photoTask?: { id: string; startedAt: number };
+  })[];
   interests: { customer: string; text: string }[];
   accounts: CustomerAccount[];
   sessions: CustomerSession[];

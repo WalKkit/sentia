@@ -18,14 +18,10 @@ export async function complete(
 ): Promise<unknown> {
   const config = llmConfig();
   if (!config) throw new AIError("AI_NOT_CONFIGURED");
-  const deepSeek = config.provider === "deepseek";
-  const endpoint = deepSeek
-    ? "https://api.deepseek.com/chat/completions"
-    : "https://router.requesty.ai/v1/chat/completions";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(endpoint, {
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${config.apiKey}`,
@@ -37,11 +33,9 @@ export async function complete(
           { role: "system", content: system },
           { role: "user", content: JSON.stringify(input) },
         ],
-        ...(deepSeek && {
-          response_format: { type: "json_object" },
-          thinking: { type: "disabled" },
-          max_tokens: 768,
-        }),
+        response_format: { type: "json_object" },
+        thinking: { type: "disabled" },
+        max_tokens: 768,
       }),
       signal: controller.signal,
       cache: "no-store",

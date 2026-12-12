@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { networkInterfaces } from "node:os";
-import { type NextRequest, NextResponse } from "next/server";
+import { after, type NextRequest, NextResponse } from "next/server";
 import QRCode from "qrcode";
 import { readInput } from "@/lib/requesty/http";
 import {
@@ -31,6 +31,11 @@ import {
   isAdultBirthDate,
 } from "@/lib/tavern/customer-profile";
 import { DiyError, drinkNameLimit } from "@/lib/tavern/diy";
+import {
+  finishDiyPhoto,
+  readDiyPhoto,
+  startDiyPhoto,
+} from "@/lib/tavern/diy-photos";
 import {
   type InterestProfile,
   interestLength,
@@ -164,7 +169,7 @@ function guestView(tavern: Tavern, customer: string) {
   const { pricing } = tavern;
   const creations = tavern.creations
     .filter((entry) => entry.customer === customer)
-    .map(({ customer: _customer, ...entry }) => entry);
+    .map(({ customer: _customer, photoTask: _photoTask, ...entry }) => entry);
   const known = new Set(creations.map((entry) => entry.id));
   for (const order of tavern.orders) {
     if (order.customer !== customer) continue;
@@ -244,7 +249,10 @@ function session(
 export async function GET(request: NextRequest) {
   try {
     const kind = request.nextUrl.searchParams.get("view");
-    if (kind && !["qr", "bar", "customer", "profile", "guest"].includes(kind))
+    if (
+      kind &&
+      !["qr", "bar", "customer", "profile", "guest", "diy-photo"].includes(kind)
+    )
       return respond({ message: "该页面入口已停用。" }, 404);
     if (kind === "qr" || kind === "bar") {
       if (!isStaff(request.cookies.get(staffCookie)?.value))
@@ -295,6 +303,17 @@ export async function GET(request: NextRequest) {
       return respond({ username: account?.username ?? null });
     if (!account || !matchesAccount(request, account.username))
       return signInRequired();
+    if (kind === "diy-photo") {
+      const id = request.nextUrl.searchParams.get("id") ?? "";
+      const photo = uuid.test(id)
+        ? await readDiyPhoto(data, account.id, id)
+        : undefined;
+      return photo
+        ? new NextResponse(photo.bytes, {
+            headers: { ...noCache, "Content-Type": photo.mime },
+          })
+        : respond({ message: "这张照片无法查看。" }, 404);
+    }
     return respond(
       kind === "profile"
         ? interestProfile(data, account.id)
@@ -605,6 +624,24 @@ export async function POST(request: NextRequest) {
       return signInRequired();
     const customer = account.id;
     if (action === "order") return respond(placeOrder(input, customer));
+    if (action === "start-diy-photo" || action === "check-diy-photo") {
+      const id = short(input.id, 36);
+      if (!uuid.test(id)) invalid();
+      const photo =
+        action === "start-diy-photo"
+          ? await startDiyPhoto(
+              tavern,
+              customer,
+              id,
+              customDrinkName(input.name),
+            )
+          : tavern.creations.find(
+              (entry) => entry.customer === customer && entry.id === id,
+            )?.photo;
+      if (!photo) return respond({ message: "这杯自调配方无法查看。" }, 404);
+      if (photo === "pending") after(() => finishDiyPhoto(customer, id));
+      return respond({ photo });
+    }
     if (action === "forget-interest") {
       const interest = short(input.interest, interestLength);
       return respond(
@@ -704,10 +741,14 @@ export async function POST(request: NextRequest) {
       const build = buildInput(input.build);
       const amounts =
         input.amounts === undefined ? undefined : recipeAmounts(input.amounts);
-      if (amounts && !build.ingredients) invalid();
+      const referenceAmounts =
+        input.referenceAmounts === undefined
+          ? undefined
+          : recipeAmounts(input.referenceAmounts);
+      if ((amounts || referenceAmounts) && !build.ingredients) invalid();
       const { pricing, revision } = readTavern();
       const suggestion = build.ingredients
-        ? await suggestRecipe(build, pricing, amounts)
+        ? await suggestRecipe(build, pricing, amounts, referenceAmounts)
         : null;
       const quote = suggestion?.quote ?? quoteBuild(build, pricing);
       const custom = suggestion

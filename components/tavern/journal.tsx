@@ -5,10 +5,12 @@ import { useState } from "react";
 import { feedbackTags, money } from "@/lib/tavern/catalog";
 import {
   type DiyCreation,
+  type DiyPhotoStatus,
   type GuestItem,
   type GuestOrder,
   orderLabels,
 } from "@/lib/tavern/orders";
+import { DiyPhoto } from "./diy-photo";
 
 type Save = (action: Record<string, unknown>) => Promise<void>;
 const date = new Intl.DateTimeFormat("zh-CN", {
@@ -184,12 +186,16 @@ export function DrinkJournal({
   save,
   onMenu,
   onDiy,
+  photoFor,
+  retryPhoto,
 }: {
   orders: GuestOrder[];
   creations: DiyCreation[];
   save: Save;
   onMenu: () => void;
   onDiy: () => void;
+  photoFor: (id: string) => DiyPhotoStatus | undefined;
+  retryPhoto: (id: string) => void;
 }) {
   const [view, setView] = useState<"orders" | "diy">("orders");
 
@@ -274,6 +280,12 @@ export function DrinkJournal({
                 </div>
               </div>
               <div className="tv-order-item">
+                <DiyPhoto
+                  id={id}
+                  name={name}
+                  status={photoFor(id)}
+                  onRetry={() => retryPhoto(id)}
+                />
                 <p>{recipe}</p>
                 <p className="tv-caption">
                   {Object.values(serving).join(" · ")}

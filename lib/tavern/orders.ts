@@ -20,6 +20,7 @@ export type Review =
       score: number;
       name: string;
       comment: string;
+      suggestion?: string;
       source: "ai" | "local";
     }
   | { name: string; source: "manual" };
@@ -34,6 +35,8 @@ export type CustomDrink = {
   abv?: number;
 };
 
+export type DiyPhotoStatus = "pending" | "ready" | "failed";
+
 export type DiyCreation = {
   id: string;
   createdAt: string;
@@ -41,6 +44,7 @@ export type DiyCreation = {
   recipe: string;
   serving: Pick<Build, "glass" | "ice" | "garnish">;
   method?: string;
+  photo?: DiyPhotoStatus;
 };
 
 export function diyCreation(

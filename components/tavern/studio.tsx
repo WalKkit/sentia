@@ -8,7 +8,6 @@ import {
   garnishOptions,
   glassOptions,
   iceOptions,
-  money,
 } from "@/lib/tavern/catalog";
 import {
   drinkNameLimit,
@@ -25,14 +24,17 @@ import {
   materialGroups,
   type RecipeAmount,
 } from "@/lib/tavern/materials";
+import type { DiyPhotoStatus } from "@/lib/tavern/orders";
 import {
   type BuildOptions,
   type QuotedDrink,
   tavernApi,
 } from "@/lib/tavern/transport";
 import { TavernPet, type TavernPetCue } from "./chat-pet";
+import { DiyPhoto } from "./diy-photo";
 
 const opening = "今天想调什么？挑一种材料放进杯里，我陪你试试。";
+const celebration = "恭喜！这杯有自己的风格，值得给它起个好名字。";
 const groupTips: Record<MaterialGroup, string> = {
   base: "它会定下这杯的主调，比例高了，酒感也会更明显。",
   flavor: "先试着给它留一点空间，香气就能慢慢出来。",
@@ -73,6 +75,7 @@ export function DiyStudio({
   showDock,
   openCart,
   onSaved,
+  photoFor,
 }: {
   username: string;
   options: BuildOptions;
@@ -83,6 +86,7 @@ export function DiyStudio({
   showDock: boolean;
   openCart: () => void;
   onSaved: () => void;
+  photoFor: (id: string) => DiyPhotoStatus | undefined;
 }) {
   const [build, setBuild] = useState<Build>(() => ({
     ...defaultBuild,
@@ -104,8 +108,7 @@ export function DiyStudio({
   const [amounts, setAmounts] = useState<RecipeAmount[]>([]);
   const [name, setName] = useState("");
   const [savingName, setSavingName] = useState(false);
-  const [pending, setPending] = useState<"suggest" | "finish">();
-  const busy = pending !== undefined;
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; inQuote?: boolean }>();
   const [tip, setTip] = useState(opening);
   const [cue, setCue] = useState<TavernPetCue | null>(null);
@@ -113,6 +116,7 @@ export function DiyStudio({
   const locked = useRef(false);
   const sheet = useRef<HTMLElement>(null);
   const nameStep = useRef<HTMLDivElement>(null);
+  const resultStep = useRef<HTMLHeadingElement>(null);
   const group =
     materialGroups.find((item) => item.id === groupId) ?? materialGroups[0];
   const selectedIds = build.ingredients ?? [];
@@ -135,6 +139,7 @@ export function DiyStudio({
   const alcoholLabel = ml > 0 ? formatAbv(quote?.custom.abv ?? abv) : "—";
   const quoted = quote && cartIds.includes(quote.id);
   const review = quote?.custom.review;
+  const highScore = review?.source !== "manual" && (review?.score ?? 0) >= 90;
 
   useEffect(
     () => () => {
@@ -144,9 +149,9 @@ export function DiyStudio({
   );
   useEffect(() => {
     if (visible && quote)
-      nameStep.current?.scrollIntoView({
+      resultStep.current?.scrollIntoView({
         behavior: "smooth",
-        block: "nearest",
+        block: "start",
       });
   }, [quote, visible]);
   useEffect(() => {
@@ -230,34 +235,31 @@ export function DiyStudio({
     setError(undefined);
   }
 
-  async function finish(suggest: boolean) {
+  async function finish() {
     if (!ready || locked.current) return;
     locked.current = true;
     const current = ++request.current;
-    setPending(suggest ? "suggest" : "finish");
+    setBusy(true);
     setError(undefined);
-    if (suggest) speak("交给我，马上给你调好这杯。");
+    speak("交给我，马上给你调好这杯。");
     try {
       const response = await tavernApi<QuotedDrink>(
         "",
-        { action: "quote", build, amounts: suggest ? undefined : amounts },
+        { action: "quote", build, referenceAmounts: amounts },
         username,
       );
       if (current !== request.current) return;
-      if (suggest && response.custom.lines) setAmounts(response.custom.lines);
+      if (response.custom.lines) setAmounts(response.custom.lines);
       setQuote(response);
       onSaved();
-      speak(
-        suggest ? "调好了！给这杯起个名吧。" : "这杯配方定好了，给它起个名吧。",
-        "hello",
-      );
+      speak("调好了！我写下了这杯的风味点评和调整建议。", "hello");
     } catch (failure) {
       if (current === request.current) {
         setError({ message: (failure as Error).message, inQuote: true });
         speak("这杯暂时没调好，可以检查一下用量再试。");
       }
     } finally {
-      if (current === request.current) setPending(undefined);
+      if (current === request.current) setBusy(false);
       locked.current = false;
     }
   }
@@ -301,9 +303,8 @@ export function DiyStudio({
 
   return (
     <section className="tv-panel tv-diy">
-      <div className="tv-section-heading tv-diy-heading">
+      <div className="tv-section-heading">
         <h1>自调一杯</h1>
-        <strong>{money(quote?.price ?? options.diyPrice)} / 杯</strong>
       </div>
       <div className="tv-diy-layout">
         <div className="tv-diy-pantry">
@@ -549,32 +550,33 @@ export function DiyStudio({
                 type="button"
                 className="tv-primary"
                 disabled={busy || !ready}
-                onClick={() => void finish(true)}
+                onClick={() => void finish()}
               >
                 <Sparkles size={16} />
-                {pending === "suggest" ? "森夏正在调配…" : "请森夏调配"}
-              </button>
-              <button
-                type="button"
-                className="tv-outline"
-                disabled={busy || !ready}
-                onClick={() => void finish(false)}
-              >
-                {pending === "finish" ? "正在确认…" : "完成我的配方"}
-                <ArrowRight size={16} />
+                {busy ? "森夏正在调配…" : "请森夏调配"}
               </button>
             </div>
           )}
           {quote && review && (
             <div className="tv-diy-result">
-              <h2>调配完成</h2>
-              <p className="tv-caption">
-                {review.source === "ai"
-                  ? "森夏调配"
-                  : review.source === "local"
-                    ? "森夏的本地配方"
-                    : "你的自调配方"}
-              </p>
+              <h2 ref={resultStep}>调配完成</h2>
+              {review.source !== "manual" && (
+                <div className="tv-diy-review">
+                  <strong>
+                    {review.score}
+                    <small> / 100 · 森夏风味预测</small>
+                  </strong>
+                  {highScore && (
+                    <p className="tv-diy-celebration">{celebration}</p>
+                  )}
+                  <p>{review.comment}</p>
+                  {review.suggestion && (
+                    <p>
+                      <b>森夏建议</b> {review.suggestion}
+                    </p>
+                  )}
+                </div>
+              )}
               <div className="tv-field tv-diy-name" ref={nameStep}>
                 <label htmlFor="diy-drink-name">给这杯起个名</label>
                 <input
@@ -609,18 +611,14 @@ export function DiyStudio({
                 disabled={!ready || savingName}
                 onClick={handleQuote}
               >
-                {quoted ? "查看点单" : `加入点单 · ${money(quote.price)}`}
+                {quoted ? "查看点单" : "确认加入"}
                 <ArrowRight size={17} />
               </button>
-              {review.source !== "manual" && (
-                <div className="tv-diy-review">
-                  <strong>
-                    {review.score}
-                    <small> / 100 · 森夏风味预测</small>
-                  </strong>
-                  <p>{review.comment}</p>
-                </div>
-              )}
+              <DiyPhoto
+                id={quote.id}
+                name={name.trim() || review.name}
+                status={photoFor(quote.id)}
+              />
               {quote.custom.method && (
                 <div className="tv-diy-method">
                   <h3>怎么调</h3>
@@ -642,7 +640,7 @@ export function DiyStudio({
             <strong>{ml ? `估算 ${alcoholLabel}` : "还需一种液体"}</strong>
             <small>
               {quote
-                ? `${name.trim() || quote.custom.review.name} · ${money(quote.price)}`
+                ? name.trim() || quote.custom.review.name
                 : `已选 ${selected.length} 种材料`}
             </small>
           </div>
@@ -658,7 +656,7 @@ export function DiyStudio({
                 });
             }}
           >
-            {quoted ? "查看点单" : quote ? "起名并点单" : "调杯中用量"}
+            {quoted ? "查看点单" : quote ? "给这杯起名" : "调杯中用量"}
             <ArrowRight size={16} />
           </button>
         </div>

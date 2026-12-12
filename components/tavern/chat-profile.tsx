@@ -2,15 +2,20 @@
 
 import { X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import type { InterestProfile } from "@/lib/tavern/interests";
+import {
+  type InterestProfile,
+  isDrinkPreference,
+} from "@/lib/tavern/interests";
 import { tavernApi } from "@/lib/tavern/transport";
 
 export function ChatProfile({
   username,
   close,
+  onTasteChange,
 }: {
   username: string;
   close: () => void;
+  onTasteChange: () => void;
 }) {
   const [profile, setProfile] = useState<InterestProfile>();
   const [error, setError] = useState("");
@@ -44,6 +49,7 @@ export function ChatProfile({
           username,
         ),
       );
+      if (isDrinkPreference(interest)) onTasteChange();
     } catch (failure) {
       setError((failure as Error).message);
     } finally {

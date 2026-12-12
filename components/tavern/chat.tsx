@@ -23,6 +23,7 @@ import {
   moodReplies,
   tasteReplies,
 } from "@/lib/tavern/chat";
+import { isDrinkPreference } from "@/lib/tavern/interests";
 import { tavernApi } from "@/lib/tavern/transport";
 import { TavernPet, type TavernPetCue } from "./chat-pet";
 import { ChatProfile } from "./chat-profile";
@@ -41,11 +42,13 @@ export function TavernChat({
   menu,
   visible,
   onDrink,
+  onTasteChange,
 }: {
   username: string;
   menu: MenuItem[];
   visible: boolean;
   onDrink: (drink: MenuItem) => void;
+  onTasteChange: () => void;
 }) {
   const [turns, setTurns] = useState<Bubble[]>([welcome]);
   const [choices, setChoices] = useState<ChatChoices>({});
@@ -97,6 +100,7 @@ export function TavernChat({
         },
       ]);
       setStep(result.next);
+      if (result.savedInterests?.some(isDrinkPreference)) onTasteChange();
     } catch {
       setTurns(turns);
       if (!guided) setInput(text);
@@ -308,7 +312,11 @@ export function TavernChat({
         )}
       </div>
       {visible && profileOpen && (
-        <ChatProfile username={username} close={() => setProfileOpen(false)} />
+        <ChatProfile
+          username={username}
+          close={() => setProfileOpen(false)}
+          onTasteChange={onTasteChange}
+        />
       )}
     </div>
   );

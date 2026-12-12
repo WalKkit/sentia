@@ -8,7 +8,12 @@ import {
   replaceScreenshotMenu,
 } from "../../lib/tavern/catalog";
 import { isAdultBirthDate } from "../../lib/tavern/customer-profile";
-import { statedInterests } from "../../lib/tavern/interests";
+import {
+  chatProfileEntries,
+  isDrinkPreference,
+  onlyAlcoholFree,
+  statedInterests,
+} from "../../lib/tavern/interests";
 import {
   guestOrders,
   localPreference,
@@ -35,6 +40,25 @@ test("聊天画像只摘取顾客明确说出的喜好和兴趣", () => {
   assert.deepEqual(statedInterests("我喜欢摄影，因为有意思。我喜欢摄影。"), [
     "喜欢摄影",
   ]);
+});
+
+test("口味画像只接收当前顾客明确提到的长期饮酒偏好", () => {
+  const entries = chatProfileEntries(
+    "我平时喜欢微苦，我喝不惯太烈的酒，今天想喝偏甜的，我喜欢摄影。",
+    ["我平时喜欢微苦", "今天想喝偏甜的", "喜欢金酒"],
+  );
+  assert.deepEqual(entries.filter(isDrinkPreference), [
+    "喜欢微苦",
+    "我喝不惯太烈的酒",
+  ]);
+  assert.equal(onlyAlcoholFree(["我只喝无酒精的"]), true);
+  assert.equal(onlyAlcoholFree(["我不喝酒感重的"]), false);
+  assert.deepEqual(
+    chatProfileEntries("我用气泡做摄影道具，我通常喝酒偏清淡", [
+      "我通常喝酒偏清淡",
+    ]).filter(isDrinkPreference),
+    ["我通常喝酒偏清淡"],
+  );
 });
 
 test("注册年龄按上海时间计算，并拒绝无效出生日期", () => {
@@ -171,6 +195,32 @@ test("本地推荐根据实际评价调整排序，排除停售酒款", () => {
     localPreference([{ ...negroni, available: false }], [], "").items.length,
     0,
   );
+});
+
+test("本地口味融合聊天喜好与五星短评", () => {
+  const fizzy = initialMenu.find((item) => item.englishName === "Gin Fizz");
+  const fruity = initialMenu.find((item) => item.englishName === "Sea Breeze");
+  assert.ok(fizzy && fruity);
+  const drinks = [fruity, fizzy];
+  const preferences = ["喜欢气泡"];
+  assert.equal(
+    localPreference(drinks, [], "", preferences).items[0].id,
+    fizzy.id,
+  );
+  const result = localPreference(
+    drinks,
+    [
+      {
+        name: fizzy.name,
+        tags: fizzy.tags,
+        rating: { score: 1, tags: ["太甜"], note: "果香很喜欢", at: time },
+      },
+    ],
+    "",
+    preferences,
+  );
+  assert.equal(result.items[0].id, fruity.id);
+  assert.match(result.profile, /果香.+减少推荐偏甜/u);
 });
 
 test("截图酒单迁移替换旧菜单且保留经营价格，图片与配方完整", () => {

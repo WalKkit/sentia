@@ -168,24 +168,47 @@ export function localPreference(
   menu: MenuItem[],
   tastings: Tasting[],
   cue: string,
+  drinkPreferences: string[] = [],
 ): Preference {
   const weights = new Map<string, number>();
   const add = (tag: string, weight: number) =>
     weights.set(tag, (weights.get(tag) ?? 0) + weight);
   const addCue = (text: string, strength: number) => {
-    if (/不(要|喜欢|想喝)?太?甜|太甜|低甜|少甜|别太甜/.test(text))
-      add("偏甜", -4 * strength);
-    if (/清爽|清淡/.test(text)) add("清爽清淡", 3 * strength);
-    if (/气泡/.test(text)) add("气泡", 3 * strength);
-    if (/果香/.test(text)) add("果香浓郁", 3 * strength);
-    if (/喜欢微苦|微苦/.test(text)) add("偏苦", 2 * strength);
-    if (/太酸/.test(text)) add("偏酸", -3 * strength);
-    if (/轻一点|酒感太强|低度/.test(text)) add("酒感明显", -4 * strength);
+    for (const phrase of text.split(/[、，,。；;]/u)) {
+      const direction =
+        /不(?:太|怎么)?(?:喜欢|爱|想喝|喝|要)|受不了|别(?:太|喝|要)/u.test(
+          phrase,
+        )
+          ? -1
+          : 1;
+      const weight = direction * strength;
+      if (
+        /不(要|喜欢|想喝)?太?甜|太甜|低甜|少甜|别太甜|少糖|低糖/u.test(phrase)
+      )
+        add("偏甜", -4 * strength);
+      else if (/偏甜|微甜|甜一点|甜味|甜的/u.test(phrase))
+        add("偏甜", 3 * weight);
+      if (/太酸|少酸|不酸/u.test(phrase)) add("偏酸", -3 * strength);
+      else if (/偏酸|微酸|酸一点|酸味|酸的/u.test(phrase))
+        add("偏酸", 3 * weight);
+      if (/酸甜平衡/u.test(phrase)) {
+        add("偏甜", weight);
+        add("偏酸", weight);
+      }
+      if (/清爽|清淡/u.test(phrase)) add("清爽清淡", 3 * weight);
+      if (/气泡|起泡/u.test(phrase)) add("气泡", 3 * weight);
+      if (/果香/u.test(phrase)) add("果香浓郁", 3 * weight);
+      if (/微苦|偏苦|苦味|苦一点|太苦/u.test(phrase))
+        add("偏苦", /太苦/u.test(phrase) ? -3 * strength : 2 * weight);
+      if (/轻一点|酒感太强|低度/u.test(phrase)) add("酒感明显", -4 * strength);
+      if (/酒香|酒感明显|浓烈/u.test(phrase)) add("酒感明显", 2 * weight);
+    }
   };
   for (const item of tastings) {
     for (const tag of item.tags) add(tag, item.rating.score - 3);
-    addCue([...item.rating.tags, item.rating.note].join(" "), 1);
+    addCue([...item.rating.tags, item.rating.note].join("，"), 1);
   }
+  for (const text of drinkPreferences) addCue(text, 2);
   const likes = [...weights]
     .filter(([, weight]) => weight > 0)
     .sort((a, b) => b[1] - a[1])
@@ -196,12 +219,15 @@ export function localPreference(
     .sort((a, b) => a[1] - b[1])
     .slice(0, 2)
     .map(([tag]) => tag);
-  const profile = !tastings.length
-    ? "给喝过的酒打个分，森夏就能开始认识你的口味。"
-    : [
-        ...(likes.length ? [`偏好${likes.join("、")}`] : []),
-        ...(dislikes.length ? [`减少推荐${dislikes.join("、")}风味`] : []),
-      ].join("，") || "已记下你的评价，更多反馈会让偏好更清楚。";
+  const profile =
+    !tastings.length && !drinkPreferences.length
+      ? "和森夏聊聊你平时爱喝什么，或在历史订单里给喝过的酒打个分。"
+      : [
+          ...(likes.length ? [`偏好${likes.join("、")}`] : []),
+          ...(dislikes.length ? [`减少推荐${dislikes.join("、")}风味`] : []),
+        ].join("，") ||
+        drinkPreferences.at(-1) ||
+        "已记下你的评价，更多反馈会让偏好更清楚。";
   addCue(cue, 3);
   const score = (item: MenuItem) =>
     item.tags.reduce((sum, tag) => sum + (weights.get(tag) ?? 0), 0);

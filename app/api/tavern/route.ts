@@ -37,9 +37,10 @@ import {
   startDiyPhoto,
 } from "@/lib/tavern/diy-photos";
 import {
+  chatProfileEntries,
   type InterestProfile,
   interestLength,
-  statedInterests,
+  isDrinkPreference,
 } from "@/lib/tavern/interests";
 import type { RecipeAmount } from "@/lib/tavern/materials";
 import {
@@ -213,15 +214,21 @@ function guestView(tavern: Tavern, customer: string) {
   };
 }
 
+function customerInterests(tavern: Tavern, customer: string) {
+  return tavern.interests
+    .filter((entry) => entry.customer === customer)
+    .map((entry) => entry.text);
+}
+
 function interestProfile(tavern: Tavern, customer: string): InterestProfile {
+  const interests = customerInterests(tavern, customer);
   return {
-    interests: tavern.interests
-      .filter((entry) => entry.customer === customer)
-      .map((entry) => entry.text),
+    interests,
     taste: localPreference(
       tavern.menu,
       recentTastings(tavern.orders, customer),
       "",
+      interests.filter(isDrinkPreference).slice(-12),
     ).profile,
   };
 }
@@ -672,11 +679,18 @@ export async function POST(request: NextRequest) {
       );
     }
     if (action === "recommend" || action === "chat") {
-      const { menu, orders, interests } = tavern;
+      const { menu, orders } = tavern;
+      const interests = customerInterests(tavern, customer);
+      const drinkPreferences = interests.filter(isDrinkPreference).slice(-12);
       const tastings = recentTastings(orders, customer);
       if (action === "recommend") {
         return respond(
-          await tavernPreference(menu, tastings, short(input.cue ?? "", 120)),
+          await tavernPreference(
+            menu,
+            tastings,
+            short(input.cue ?? "", 120),
+            drinkPreferences,
+          ),
         );
       }
 
@@ -715,13 +729,16 @@ export async function POST(request: NextRequest) {
       };
 
       const guided = input.guided === true;
-      const reported = guided ? [] : statedInterests(last.text);
-      const newInterests = reported.filter(
-        (text) =>
-          !interests.some(
-            (entry) => entry.customer === customer && entry.text === text,
-          ),
+      const { tasteQuotes, ...reply } = await chatWithHost(
+        menu,
+        tastings,
+        turns,
+        choices,
+        guided,
+        drinkPreferences,
       );
+      const reported = guided ? [] : chatProfileEntries(last.text, tasteQuotes);
+      const newInterests = reported.filter((text) => !interests.includes(text));
       const savedInterests = newInterests.length
         ? editTavern((data) => {
             const added = newInterests.filter(
@@ -734,7 +751,6 @@ export async function POST(request: NextRequest) {
             return added;
           })
         : [];
-      const reply = await chatWithHost(menu, tastings, turns, choices, guided);
       return respond({ ...reply, savedInterests });
     }
     if (action === "quote") {

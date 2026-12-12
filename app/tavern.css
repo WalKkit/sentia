@@ -389,6 +389,10 @@
   font-size: 0.76rem;
   line-height: 1.4;
 }
+.tv-drink-body p.tv-drink-reason {
+  margin-top: 5px;
+  -webkit-line-clamp: 4;
+}
 .tv-caption {
   color: var(--tv-muted);
   font-size: 0.83rem;
@@ -2253,6 +2257,19 @@
   color: var(--tv-muted);
   font-size: 0.78rem;
   white-space: nowrap;
+}
+.tv-menu-taste {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  color: var(--tv-muted);
+  background: var(--tv-surface);
+  font-size: 0.9rem;
 }
 .tv-menu-status {
   display: grid;

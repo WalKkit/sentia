@@ -18,7 +18,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { categories, type MenuItem, money, tables } from "@/lib/tavern/catalog";
-import type { DiyPhotoStatus } from "@/lib/tavern/orders";
+import type { DiyPhotoStatus, Preference } from "@/lib/tavern/orders";
 import {
   type GuestView,
   type QuotedDrink,
@@ -47,6 +47,8 @@ const tabs = [
   { id: "diy", label: "DIY", hint: "自调一杯", icon: GlassWater },
   { id: "journal", label: "My Drink", hint: "我的记录", icon: BookOpen },
 ] as const;
+const tasteCategory = "我的口味";
+const menuCategories = ["全部酒款", ...categories, tasteCategory] as const;
 
 function requestKey() {
   if (crypto.randomUUID) return crypto.randomUUID();
@@ -129,7 +131,17 @@ function TavernVisit({
   const [loadFailed, setLoadFailed] = useState(false);
   const [submittedQuotes, setSubmittedQuotes] = useState<string[]>([]);
   const [detail, setDetail] = useState<MenuItem>();
-  const [category, setCategory] = useState("全部酒款");
+  const [category, setCategory] =
+    useState<(typeof menuCategories)[number]>("全部酒款");
+  const [tasteResponse, setTasteResponse] = useState<{
+    revision: number;
+    result?: Preference;
+    failed?: boolean;
+  }>();
+  const [tasteRevision, setTasteRevision] = useState(0);
+  const taste =
+    tasteResponse?.revision === tasteRevision ? tasteResponse : undefined;
+  const viewingTaste = tab === "menu" && category === tasteCategory;
   const [cart, setCart] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [photoStarts, setPhotoStarts] = useState<
@@ -180,6 +192,29 @@ function TavernVisit({
   }, [reload]);
 
   useEffect(loadMenu, [loadMenu]);
+
+  function refreshTaste() {
+    setTasteRevision((current) => current + 1);
+  }
+
+  useEffect(() => {
+    if (!viewingTaste) return;
+    let current = true;
+    setTasteResponse(undefined);
+    void tavernApi<Preference>("", { action: "recommend" }, username)
+      .then((result) => {
+        if (current) setTasteResponse({ revision: tasteRevision, result });
+      })
+      .catch((failure) => {
+        if (!current) return;
+        if (failure instanceof TavernRequestError && failure.status === 401)
+          onSessionLost();
+        else setTasteResponse({ revision: tasteRevision, failed: true });
+      });
+    return () => {
+      current = false;
+    };
+  }, [onSessionLost, tasteRevision, username, viewingTaste]);
 
   const pendingPhotos =
     data?.creations
@@ -308,6 +343,7 @@ function TavernVisit({
     const result = await tavernApi<GuestView>("", action, username);
     ++dataRequest.current;
     setData(result);
+    if (action.action === "rating") refreshTaste();
   }
 
   async function claimDrink() {
@@ -396,8 +432,16 @@ function TavernVisit({
   }
 
   const menu = data?.menu ?? [];
-  const filtered =
-    category === "全部酒款"
+  const recommended = taste?.result?.items ?? [];
+  const detailReason = viewingTaste
+    ? recommended.find(({ id }) => id === detail?.id)?.reason
+    : undefined;
+  const filtered = viewingTaste
+    ? recommended.flatMap(({ id }) => {
+        const item = menu.find((drink) => drink.id === id);
+        return item ? [item] : [];
+      })
+    : category === "全部酒款"
       ? menu
       : menu.filter((item) => item.category === category);
   const count = cart.reduce((sum, line) => sum + line.quantity, 0);
@@ -535,7 +579,7 @@ function TavernVisit({
               <>
                 <div className="tv-menu-controls">
                   <fieldset className="tv-filters" aria-label="按风味筛选">
-                    {["全部酒款", ...categories].map((item) => (
+                    {menuCategories.map((item) => (
                       <button
                         className="tv-chip"
                         type="button"
@@ -547,10 +591,38 @@ function TavernVisit({
                       </button>
                     ))}
                   </fieldset>
-                  <span>{filtered.length} 款在售</span>
+                  {viewingTaste ? (
+                    filtered.length > 0 && <span>{filtered.length} 款推荐</span>
+                  ) : (
+                    <span>{filtered.length} 款在售</span>
+                  )}
                 </div>
+                {viewingTaste && (
+                  <div className="tv-menu-taste">
+                    {taste?.failed ? (
+                      <>
+                        <p role="alert">暂时没能加载你的推荐。</p>
+                        <button
+                          type="button"
+                          className="tv-outline"
+                          onClick={refreshTaste}
+                        >
+                          重试
+                        </button>
+                      </>
+                    ) : taste?.result ? (
+                      <p>{taste.result.profile}</p>
+                    ) : (
+                      <output>森夏正在按你的口味选酒…</output>
+                    )}
+                  </div>
+                )}
                 <div className="tv-drink-grid">
                   {filtered.map((item) => {
+                    const reason = viewingTaste
+                      ? recommended.find((drink) => drink.id === item.id)
+                          ?.reason
+                      : undefined;
                     const quantity =
                       cart.find((line) => line.id === item.id)?.quantity ?? 0;
                     return (
@@ -580,6 +652,9 @@ function TavernVisit({
                             {item.name}
                           </button>
                           <p title={item.flavor}>{item.flavor}</p>
+                          {reason && (
+                            <p className="tv-drink-reason">{reason}</p>
+                          )}
                           <div>
                             <strong>{money(item.price)}</strong>
                             <div className="tv-drink-quantity">
@@ -630,7 +705,7 @@ function TavernVisit({
                     );
                   })}
                 </div>
-                {data && !filtered.length && (
+                {!viewingTaste && !filtered.length && (
                   <p className="tv-empty">这个分类暂时没有在售酒款。</p>
                 )}
               </>
@@ -642,6 +717,7 @@ function TavernVisit({
                   menu={menu}
                   visible={tab === "recommend"}
                   onDrink={setDetail}
+                  onTasteChange={refreshTaste}
                 />
               </div>
             )}
@@ -743,6 +819,7 @@ function TavernVisit({
               <p>
                 {detail.flavor} · {detail.category}
               </p>
+              {detailReason && <p>{detailReason}</p>}
               <h3>截图配方</h3>
               <p>{detail.ingredients}</p>
               {detail.recipeNote && <p>{detail.recipeNote}</p>}

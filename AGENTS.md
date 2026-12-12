@@ -25,6 +25,7 @@
 
 - **已接入。** 默认酒单为 76 条截图配方，同名不同配方分别保留，已移除三叶草俱乐部。截图版酒名、配方及裁切图在详情中展示。吧台可调售价、在售状态和单杯纯酒精量。
 - **页面和样式** · [guest.tsx](components/tavern/guest.tsx)、[ui.tsx](components/tavern/ui.tsx)、[tavern.css](app/tavern.css)。酒单首屏可见价格和加号，加载时显示「正在取酒单」，失败可重试。
+- **已接入新版视觉。** 酒单首屏使用 [红金星尘与隐约酒瓶轮廓](public/tavern/sentia-stardust.webp)，紧接风味筛选和白底酒款卡。卡片展示名称、风味、价格和加杯按钮，详情保留完整配方截图。手机底栏切换酒单、聊天、自调和记录，点单栏出现在导航上方。顾客页和吧台共用黑、白、红配色。
 - **目录和来源** · [catalog.ts](lib/tavern/catalog.ts)、[screenshot-menu.json](lib/tavern/screenshot-menu.json)、[酒单 WebP 图片](public/mixology/tavern-menu)、[截图、裁切与配方对应关系](docs/design-reference/tavern-menu/来源.json)。换菜单时通过 `menuVersion` 迁移已保存的经营配置。顾客酒单与推荐只用在售项。
 
 ## ORDER · 扫码与顾客点单
@@ -88,6 +89,7 @@
 - **索引更新（2026-12-12）** · 核对功能入口、接口动作、模型默认值、菜单条数以及索引中的本地链接。此次变更范围为文档。
 - **协作说明（2026-12-12）** · [README](README.md) 补充仓库地址、协作者授权、环境变量与本地入口。此次变更范围为文档，未改代码。
 - **Git 同步（2026-12-12）** · 远程仓库由 `WalKkit/-` 改名为 `WalKkit/sentia`，本地 `origin` 已切换；新增 GIT 小节，规定开工先 `pull`、改完按检查结果提交并推送。此次变更范围为文档。
+- **酒馆新版视觉（2026-12-12）** · lint、类型检查和 47 项核心单测通过。内置浏览器核对 390 × 844、544 × 791 和 1366 × 900 布局。隔离数据中实测成年确认、酒单筛选、详情、加杯、提交、吧台接单和出品，以及顾客记录更新。手机实测聊天快捷回复和自调选料。
 
 <!-- BEGIN:nextjs-agent-rules -->
 

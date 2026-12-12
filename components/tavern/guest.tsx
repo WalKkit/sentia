@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -271,8 +272,25 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
   }
 
   return (
-    <div className="tv">
-      <TavernHeader>
+    <div className="tv tv-guest">
+      <TavernHeader
+        home={scannedTable ? `/table/${scannedTable}` : "/"}
+        navigation={
+          <nav className="tv-nav" aria-label="酒馆功能">
+            {tabs.map(({ id, label, icon: Icon }) => (
+              <button
+                type="button"
+                key={id}
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => navigate(id)}
+              >
+                <Icon size={20} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          </nav>
+        }
+      >
         {scannedTable ? (
           <span className="tv-table">第 {scannedTable} 桌</span>
         ) : (
@@ -302,25 +320,36 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
         </button>
       </TavernHeader>
       <main className="tv-main">
-        <nav className="tv-nav" aria-label="酒馆功能">
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              type="button"
-              key={id}
-              aria-current={tab === id ? "page" : undefined}
-              onClick={() => navigate(id)}
-            >
-              <Icon size={17} />
-              {label}
-            </button>
-          ))}
-        </nav>
+        {(tab === "menu" || !adult) && (
+          <section className="tv-hero">
+            <Image
+              className="tv-hero-image"
+              src="/tavern/sentia-stardust.webp"
+              alt=""
+              fill
+              preload
+              unoptimized
+            />
+            <div className="tv-hero-copy">
+              <h1>酒馆酒单</h1>
+              <p lang="en">Cocktail Menu</p>
+              {adult && data && (
+                <button
+                  type="button"
+                  className="tv-outline"
+                  onClick={() => navigate("recommend")}
+                >
+                  让吱吱帮你选 <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          </section>
+        )}
         {!adult && (
           <section className="tv-gate tv-panel">
-            <Martini size={28} />
             <div>
-              <h1>欢迎来到 Sentia</h1>
-              <p>请确认已满 18 岁，以查看酒单和开始点单。</p>
+              <h2>确认已满 18 岁</h2>
+              <p>确认后即可查看酒单和点单。</p>
             </div>
             <button
               className="tv-primary"
@@ -371,31 +400,21 @@ export function GuestTavern({ table: scannedTable }: { table?: string }) {
             {notice && <output className="tv-notice">{notice}</output>}
             {tab === "menu" && (
               <>
-                <div className="tv-menu-heading">
-                  <div>
-                    <h1>酒馆酒单</h1>
-                    <span>{menu.length} 款在售</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="tv-outline"
-                    onClick={() => navigate("recommend")}
-                  >
-                    让吱吱帮你选 <ArrowRight size={15} />
-                  </button>
-                </div>
-                <div className="tv-filters">
-                  {["全部酒款", ...categories].map((item) => (
-                    <button
-                      className="tv-chip"
-                      type="button"
-                      key={item}
-                      aria-pressed={category === item}
-                      onClick={() => setCategory(item)}
-                    >
-                      {item}
-                    </button>
-                  ))}
+                <div className="tv-menu-controls">
+                  <fieldset className="tv-filters" aria-label="按风味筛选">
+                    {["全部酒款", ...categories].map((item) => (
+                      <button
+                        className="tv-chip"
+                        type="button"
+                        key={item}
+                        aria-pressed={category === item}
+                        onClick={() => setCategory(item)}
+                      >
+                        {item}
+                      </button>
+                    ))}
+                  </fieldset>
+                  <span>{filtered.length} 款在售</span>
                 </div>
                 <div className="tv-drink-grid">
                   {filtered.map((item) => {

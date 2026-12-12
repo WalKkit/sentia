@@ -42,10 +42,10 @@ type CartLine = {
 };
 
 const tabs = [
-  { id: "menu", label: "酒单", icon: Martini },
-  { id: "recommend", label: "和吱吱聊", icon: MessagesSquare },
-  { id: "diy", label: "自调一杯", icon: GlassWater },
-  { id: "journal", label: "我的记录", icon: BookOpen },
+  { id: "menu", label: "Menu", hint: "酒单", icon: Martini },
+  { id: "recommend", label: "Talking", hint: "和吱吱聊", icon: MessagesSquare },
+  { id: "diy", label: "DIY", hint: "自调一杯", icon: GlassWater },
+  { id: "journal", label: "My Drink", hint: "我的记录", icon: BookOpen },
 ] as const;
 
 function requestKey() {
@@ -355,20 +355,24 @@ function TavernVisit({
   }
 
   return (
-    <div className="tv tv-guest">
+    <div
+      className={`tv tv-guest${tab === "recommend" ? " tv-guest-chat" : ""}`}
+    >
       <TavernHeader
         home={scannedTable ? `/table/${scannedTable}` : "/"}
         navigation={
           <nav className="tv-nav" aria-label="酒馆功能">
-            {tabs.map(({ id, label, icon: Icon }) => (
+            {tabs.map(({ id, label, hint, icon: Icon }) => (
               <button
                 type="button"
                 key={id}
+                aria-label={`${label} · ${hint}`}
+                title={hint}
                 aria-current={tab === id ? "page" : undefined}
                 onClick={() => navigate(id)}
               >
                 <Icon size={20} aria-hidden="true" />
-                {label}
+                <span lang="en">{label}</span>
               </button>
             ))}
           </nav>
@@ -417,22 +421,22 @@ function TavernVisit({
           <section className="tv-hero">
             <Image
               className="tv-hero-image"
-              src="/tavern/sentia-stardust.webp"
+              src="/tavern/sentia-welcome.webp"
               alt=""
-              fill
+              width={1586}
+              height={992}
               preload
               unoptimized
             />
             <div className="tv-hero-copy">
-              <h1>酒馆酒单</h1>
-              <p lang="en">Cocktail Menu</p>
+              <h1 lang="en">Welcome Sentia</h1>
               {data && (
                 <button
                   type="button"
                   className="tv-outline"
                   onClick={() => navigate("recommend")}
                 >
-                  让吱吱帮你选 <ArrowRight size={16} />
+                  吱吱推荐 <ArrowRight size={16} />
                 </button>
               )}
             </div>
@@ -510,15 +514,18 @@ function TavernVisit({
                           <DrinkImage src={item.image} name={item.name} />
                         </button>
                         <div className="tv-drink-body">
-                          <small>{item.englishName}</small>
+                          <small title={item.englishName}>
+                            {item.englishName}
+                          </small>
                           <button
                             className="tv-title-button"
                             type="button"
                             onClick={() => setDetail(item)}
+                            title={item.name}
                           >
                             {item.name}
                           </button>
-                          <p>{item.flavor}</p>
+                          <p title={item.flavor}>{item.flavor}</p>
                           <div>
                             <strong>{money(item.price)}</strong>
                             <div className="tv-drink-quantity">

@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowRight, RotateCcw, Send } from "lucide-react";
+import {
+  ArrowRight,
+  Beer,
+  CupSoda,
+  GlassWater,
+  Martini,
+  RotateCcw,
+  Send,
+  Wine,
+} from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { type MenuItem, money } from "@/lib/tavern/catalog";
@@ -24,20 +33,6 @@ type Bubble = ChatTurn & {
 };
 
 const welcome: Bubble = { role: "assistant", text: chatGreeting };
-
-function ZhizhiAvatar() {
-  return (
-    <div className="tv-chat-avatar">
-      <Image
-        src="/mixology/zhizhi/avatar.webp"
-        alt=""
-        unoptimized
-        width={34}
-        height={34}
-      />
-    </div>
-  );
-}
 
 export function ZhizhiChat({
   username,
@@ -139,132 +134,160 @@ export function ZhizhiChat({
   }
 
   return (
-    <section className="tv-panel tv-chat" aria-label="和吱吱聊天">
-      <div className="tv-chat-head">
-        <div className="tv-chat-intro">
-          <p className="tv-kicker">Sentia 酒馆老板</p>
-          <h1>和吱吱聊聊</h1>
-          <output className="tv-chat-status" data-pending={pending}>
-            {pending ? "吱吱正在回复…" : "吱吱在听"}
-          </output>
+    <div className="tv-chat-layout">
+      <aside className="tv-chat-glasses" aria-hidden="true">
+        <Martini />
+        <Wine />
+        <GlassWater />
+        <Beer />
+        <CupSoda />
+      </aside>
+      <section className="tv-panel tv-chat" aria-label="和吱吱聊天">
+        <div className="tv-chat-head">
+          <h1>吱吱</h1>
+          {turns.length > 1 && (
+            <button
+              className="tv-chip tv-chat-reset"
+              type="button"
+              disabled={pending}
+              onClick={restart}
+              aria-label="重新聊"
+              title="重新聊"
+            >
+              <RotateCcw size={15} aria-hidden="true" />
+            </button>
+          )}
         </div>
-        {turns.length > 1 && (
-          <button
-            className="tv-chip tv-chat-reset"
-            type="button"
-            disabled={pending}
-            onClick={restart}
+
+        <div
+          className="tv-chat-log"
+          role="log"
+          aria-label="聊天记录"
+          ref={messages}
+        >
+          {turns.map((turn, index) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: 会话只按顺序追加，重开时清空。
+            <div className="tv-chat-turn" data-role={turn.role} key={index}>
+              {turn.role === "assistant" && (
+                <span className="tv-chat-avatar" aria-hidden="true">
+                  <Image
+                    src="/mixology/zhizhi/avatar.webp"
+                    alt=""
+                    width={34}
+                    height={34}
+                    unoptimized
+                  />
+                </span>
+              )}
+              <div className="tv-chat-content">
+                <p className="tv-chat-bubble">{turn.text}</p>
+                {turn.source === "local" && (
+                  <small className="tv-chat-source">本地回应</small>
+                )}
+                {Boolean(turn.items?.length) && (
+                  <div className="tv-recommend-list tv-chat-drinks">
+                    {turn.items?.map(({ id, reason }) => {
+                      const drink = menu.find((item) => item.id === id);
+                      if (!drink) return null;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => onDrink(drink)}
+                        >
+                          <DrinkImage src={drink.image} name="" />
+                          <span>
+                            <strong>{drink.name}</strong>
+                            <small>{reason}</small>
+                          </span>
+                          <b>{money(drink.price)}</b>
+                          <ArrowRight size={16} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+              {turn.role === "user" && (
+                <span
+                  className="tv-chat-avatar tv-chat-avatar-guest"
+                  aria-hidden="true"
+                >
+                  <Martini size={19} />
+                </span>
+              )}
+            </div>
+          ))}
+          {pending && (
+            <output className="tv-chat-pending">吱吱正在回复…</output>
+          )}
+        </div>
+
+        <div className="tv-chat-controls">
+          {step && (
+            <fieldset className="tv-chat-options" aria-label="快捷回复">
+              {chatOptions[step].map((label) => (
+                <button
+                  className="tv-chip"
+                  key={label}
+                  type="button"
+                  disabled={pending}
+                  onClick={() => choose(label)}
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
+          )}
+          {error && (
+            <p className="tv-error" role="alert">
+              {error}
+            </p>
+          )}
+          <form
+            className="tv-chat-compose"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void send(input);
+              inputRef.current?.focus();
+            }}
           >
-            <RotateCcw size={15} /> 重新聊
-          </button>
-        )}
+            <textarea
+              aria-label="想对吱吱说的话"
+              value={input}
+              onChange={(event) => setInput(event.target.value)}
+              maxLength={360}
+              rows={1}
+              placeholder="想对吱吱说点什么？"
+              ref={inputRef}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  void send(input);
+                }
+              }}
+            />
+            <button
+              type="submit"
+              className="tv-primary"
+              disabled={!input.trim() || pending}
+              aria-label="发送给吱吱"
+            >
+              <Send size={17} />
+              <span>发送</span>
+            </button>
+          </form>
+        </div>
+      </section>
+      <div className="tv-chat-companion">
         {visible && (
           <ZhizhiPet cue={petCue} onPet={() => setPetCue({ clip: "hello" })} />
         )}
       </div>
-
-      <div
-        className="tv-chat-log"
-        role="log"
-        aria-label="聊天记录"
-        ref={messages}
-      >
-        {turns.map((turn, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 会话只按顺序追加，重开时清空。
-          <div className="tv-chat-turn" data-role={turn.role} key={index}>
-            {turn.role === "assistant" && <ZhizhiAvatar />}
-            <div className="tv-chat-content">
-              <p className="tv-chat-bubble">{turn.text}</p>
-              {turn.source === "local" && (
-                <small className="tv-chat-source">本地回应</small>
-              )}
-              {Boolean(turn.items?.length) && (
-                <div className="tv-recommend-list tv-chat-drinks">
-                  {turn.items?.map(({ id, reason }) => {
-                    const drink = menu.find((item) => item.id === id);
-                    if (!drink) return null;
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => onDrink(drink)}
-                      >
-                        <DrinkImage src={drink.image} name="" />
-                        <span>
-                          <strong>{drink.name}</strong>
-                          <small>{reason}</small>
-                        </span>
-                        <b>{money(drink.price)}</b>
-                        <ArrowRight size={16} />
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <div className="tv-chat-controls">
-        {step && (
-          <fieldset className="tv-chat-options" aria-label="快捷回复">
-            {chatOptions[step].map((label) => (
-              <button
-                className="tv-chip"
-                key={label}
-                type="button"
-                disabled={pending}
-                onClick={() => choose(label)}
-              >
-                {label}
-              </button>
-            ))}
-          </fieldset>
-        )}
-        {error && (
-          <p className="tv-error" role="alert">
-            {error}
-          </p>
-        )}
-        <form
-          className="tv-chat-compose"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void send(input);
-            inputRef.current?.focus();
-          }}
-        >
-          <textarea
-            aria-label="想对吱吱说的话"
-            value={input}
-            onChange={(event) => setInput(event.target.value)}
-            maxLength={360}
-            rows={1}
-            placeholder="想对吱吱说点什么？"
-            ref={inputRef}
-            onKeyDown={(event) => {
-              if (
-                event.key === "Enter" &&
-                !event.shiftKey &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                void send(input);
-              }
-            }}
-          />
-          <button
-            type="submit"
-            className="tv-primary"
-            disabled={!input.trim() || pending}
-            aria-label="发送给吱吱"
-          >
-            <Send size={17} />
-            <span>发送</span>
-          </button>
-        </form>
-      </div>
-    </section>
+    </div>
   );
 }

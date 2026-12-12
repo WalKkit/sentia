@@ -20,6 +20,7 @@ export function GuestEntry({
   retry: () => void;
   signedIn: (username: string) => void;
 }) {
+  const [entered, setEntered] = useState(false);
   const [register, setRegister] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -49,6 +50,37 @@ export function GuestEntry({
     }
   }
 
+  if (!entered) {
+    return (
+      <main className="tv-welcome">
+        <div className="tv-welcome-art">
+          <Image
+            src="/tavern/sentia-entry.webp"
+            alt="SENTIA，仅限成年人体验"
+            fill
+            preload
+            unoptimized
+          />
+          <button
+            type="button"
+            className="tv-welcome-enter"
+            aria-label="进入酒馆"
+            onClick={() => setEntered(true)}
+          >
+            <Image
+              src="/tavern/sentia-mark.webp"
+              alt=""
+              width={32}
+              height={32}
+              unoptimized
+            />
+            <span lang="en">Enter the bar</span>
+          </button>
+        </div>
+      </main>
+    );
+  }
+
   return (
     <div className="tv">
       <TavernHeader home={table ? `/table/${table}` : "/"}>
@@ -59,7 +91,7 @@ export function GuestEntry({
           <section className="tv-entry-hero">
             <Image
               className="tv-hero-image"
-              src="/tavern/sentia-stardust.webp"
+              src="/tavern/sentia-welcome.webp"
               alt=""
               fill
               preload

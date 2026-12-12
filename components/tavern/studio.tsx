@@ -73,9 +73,9 @@ export function DiyStudio({
   visible,
   submittedQuotes,
   showDock,
-  openCart,
   onSaved,
   photoFor,
+  retryPhoto,
 }: {
   username: string;
   options: BuildOptions;
@@ -84,9 +84,9 @@ export function DiyStudio({
   visible: boolean;
   submittedQuotes: string[];
   showDock: boolean;
-  openCart: () => void;
   onSaved: () => void;
   photoFor: (id: string) => DiyPhotoStatus | undefined;
+  retryPhoto: (id: string, name: string) => void;
 }) {
   const [build, setBuild] = useState<Build>(() => ({
     ...defaultBuild,
@@ -107,7 +107,6 @@ export function DiyStudio({
   const [quote, setQuote] = useState<QuotedDrink>();
   const [amounts, setAmounts] = useState<RecipeAmount[]>([]);
   const [name, setName] = useState("");
-  const [savingName, setSavingName] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; inQuote?: boolean }>();
   const [tip, setTip] = useState(opening);
@@ -117,6 +116,7 @@ export function DiyStudio({
   const sheet = useRef<HTMLElement>(null);
   const nameStep = useRef<HTMLDivElement>(null);
   const resultStep = useRef<HTMLHeadingElement>(null);
+  const photoStep = useRef<HTMLDivElement>(null);
   const group =
     materialGroups.find((item) => item.id === groupId) ?? materialGroups[0];
   const selectedIds = build.ingredients ?? [];
@@ -137,8 +137,9 @@ export function DiyStudio({
     options.garnishes.includes(build.garnish);
   const ready = ml > 0 && remaining >= 0 && available && servingAvailable;
   const alcoholLabel = ml > 0 ? formatAbv(quote?.custom.abv ?? abv) : "—";
-  const quoted = quote && cartIds.includes(quote.id);
+  const confirmed = !!quote && cartIds.includes(quote.id);
   const review = quote?.custom.review;
+  const drinkName = name.trim() || review?.name || "";
   const highScore = review?.source !== "manual" && (review?.score ?? 0) >= 90;
 
   useEffect(
@@ -148,12 +149,10 @@ export function DiyStudio({
     [],
   );
   useEffect(() => {
-    if (visible && quote)
-      resultStep.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-  }, [quote, visible]);
+    if (!visible || !quote) return;
+    const step = confirmed ? photoStep.current : resultStep.current;
+    step?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [confirmed, quote, visible]);
   useEffect(() => {
     if (quote && submittedQuotes.includes(quote.id)) {
       setQuote(undefined);
@@ -261,43 +260,6 @@ export function DiyStudio({
     } finally {
       if (current === request.current) setBusy(false);
       locked.current = false;
-    }
-  }
-
-  function handleQuote() {
-    if (!quote) return;
-    if (quoted) openCart();
-    else add(quote, name.trim());
-  }
-
-  async function saveName() {
-    const text = name.trim();
-    if (!quote || !text || savingName) return;
-    const { id } = quote;
-    setSavingName(true);
-    setError(undefined);
-    try {
-      await tavernApi(
-        "",
-        { action: "name-creation", id, name: text },
-        username,
-      );
-      setQuote((current) =>
-        current?.id === id
-          ? {
-              ...current,
-              custom: {
-                ...current.custom,
-                review: { ...current.custom.review, name: text },
-              },
-            }
-          : current,
-      );
-      onSaved();
-    } catch (failure) {
-      setError({ message: (failure as Error).message, inQuote: true });
-    } finally {
-      setSavingName(false);
     }
   }
 
@@ -577,48 +539,42 @@ export function DiyStudio({
                   )}
                 </div>
               )}
-              <div className="tv-field tv-diy-name" ref={nameStep}>
-                <label htmlFor="diy-drink-name">给这杯起个名</label>
-                <input
-                  id="diy-drink-name"
-                  type="text"
-                  maxLength={drinkNameLimit}
-                  value={quoted ? name.trim() || review.name : name}
-                  placeholder="输入酒名"
-                  aria-describedby={quoted ? undefined : "diy-name-hint"}
-                  disabled={quoted || savingName}
-                  onChange={(event) => setName(event.target.value)}
-                />
-                {!quoted && (
-                  <span id="diy-name-hint">
-                    已保存到「我的自调」· {review.name}
-                  </span>
-                )}
-              </div>
-              {!quoted && name.trim() && name.trim() !== review.name && (
-                <button
-                  className="tv-outline"
-                  type="button"
-                  disabled={savingName}
-                  onClick={() => void saveName()}
-                >
-                  {savingName ? "正在保存…" : "保存酒名"}
-                </button>
+              {confirmed ? (
+                <div className="tv-diy-preview" ref={photoStep}>
+                  <div className="tv-section-heading">
+                    <h3>{drinkName}</h3>
+                    <span>已加入点单</span>
+                  </div>
+                  <DiyPhoto
+                    id={quote.id}
+                    name={drinkName}
+                    status={photoFor(quote.id)}
+                    onRetry={() => retryPhoto(quote.id, drinkName)}
+                  />
+                </div>
+              ) : (
+                <>
+                  <div className="tv-field tv-diy-name" ref={nameStep}>
+                    <label htmlFor="diy-drink-name">给这杯起个名</label>
+                    <input
+                      id="diy-drink-name"
+                      type="text"
+                      maxLength={drinkNameLimit}
+                      value={name}
+                      placeholder={review.name}
+                      onChange={(event) => setName(event.target.value)}
+                    />
+                  </div>
+                  <button
+                    className="tv-primary"
+                    type="button"
+                    disabled={!ready}
+                    onClick={() => add(quote, drinkName)}
+                  >
+                    确认点单 <ArrowRight size={17} />
+                  </button>
+                </>
               )}
-              <button
-                className="tv-primary"
-                type="button"
-                disabled={!ready || savingName}
-                onClick={handleQuote}
-              >
-                {quoted ? "查看点单" : "确认加入"}
-                <ArrowRight size={17} />
-              </button>
-              <DiyPhoto
-                id={quote.id}
-                name={name.trim() || review.name}
-                status={photoFor(quote.id)}
-              />
               {quote.custom.method && (
                 <div className="tv-diy-method">
                   <h3>怎么调</h3>
@@ -634,29 +590,25 @@ export function DiyStudio({
           )}
         </aside>
       </div>
-      {showDock && selected.length > 0 && (
+      {showDock && !confirmed && selected.length > 0 && (
         <div className="tv-action-dock">
           <div>
             <strong>{ml ? `估算 ${alcoholLabel}` : "还需一种液体"}</strong>
             <small>
-              {quote
-                ? name.trim() || quote.custom.review.name
-                : `已选 ${selected.length} 种材料`}
+              {quote ? drinkName : `已选 ${selected.length} 种材料`}
             </small>
           </div>
           <button
             className="tv-primary"
             type="button"
             onClick={() => {
-              if (quoted) openCart();
-              else
-                (quote ? nameStep.current : sheet.current)?.scrollIntoView({
-                  behavior: "smooth",
-                  block: "start",
-                });
+              (quote ? nameStep.current : sheet.current)?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+              });
             }}
           >
-            {quoted ? "查看点单" : quote ? "给这杯起名" : "调杯中用量"}
+            {quote ? "给这杯起名" : "调杯中用量"}
             <ArrowRight size={16} />
           </button>
         </div>

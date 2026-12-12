@@ -751,7 +751,7 @@
   justify-content: space-between;
   gap: 10px;
 }
-.tv-cart-item {
+.tv-cart-line {
   border-bottom: 1px solid var(--tv-border);
   padding: 10px 0;
 }
@@ -1937,7 +1937,8 @@
   margin-top: 18px;
 }
 .tv-diy-result > h2,
-.tv-diy-name {
+.tv-diy-name,
+.tv-diy-preview {
   scroll-margin-block: calc(var(--tv-header-height, 0px) + 16px) 135px;
 }
 .tv-diy-name {
@@ -1970,16 +1971,62 @@
 .tv .tv-diy-celebration {
   color: var(--tv-accent);
 }
+.tv-diy-preview {
+  margin-block: 14px;
+}
+.tv-diy-preview h3 {
+  font-weight: 620;
+  overflow-wrap: anywhere;
+}
+.tv-diy-preview .tv-section-heading > span {
+  color: var(--tv-muted);
+  white-space: nowrap;
+}
 .tv-diy-photo {
+  position: relative;
   display: block;
   width: min(100%, 330px);
-  height: auto;
   margin-block: 10px;
   border-radius: 10px;
   background: #000;
+  cursor: zoom-in;
+  overflow: hidden;
 }
-.tv-cart .tv-diy-photo {
-  width: min(100%, 112px);
+.tv-diy-preview .tv-diy-photo {
+  width: min(100%, 420px);
+}
+.tv-diy-photo img,
+.tv-diy-photo-dialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tv-diy-photo > span {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: #fff;
+  background: #171315d9;
+  border-radius: 50%;
+}
+.tv-diy-photo-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(calc(100vw - 24px), calc(75dvh - 18px), 780px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--tv-border);
+  border-radius: 12px;
+  background: #000;
+}
+.tv-diy-photo-dialog::backdrop {
+  background: #060405eb;
 }
 .tv-diy-photo-status {
   margin-block: 8px;
@@ -1988,6 +2035,15 @@
 }
 .tv-diy-photo-status output {
   display: block;
+}
+.tv-diy-preview .tv-diy-photo-status[data-status="pending"] {
+  display: grid;
+  place-items: center;
+  width: min(100%, 420px);
+  min-height: 128px;
+  color: var(--tv-text);
+  background: var(--tv-selected);
+  border-radius: 10px;
 }
 .tv-diy-photo-status button {
   margin-top: 7px;

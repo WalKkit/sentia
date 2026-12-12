@@ -51,14 +51,29 @@ export async function startDiyPhoto(
 ): Promise<DiyPhotoStatus | undefined> {
   const creation = ownedCreation(tavern, customer, id);
   if (!creation) return;
-  if (creation.photo === "ready" || creation.photo === "pending")
-    return creation.photo;
-  if (inFlight.has(id)) return "pending";
   const draft = tavern.drafts.find(
     (entry) => entry.id === id && entry.customer === customer,
   );
   const valid =
     draft && draft.expiresAt > Date.now() && draft.revision === tavern.revision;
+  if (
+    valid &&
+    name &&
+    (creation.name !== name || draft.custom.review.name !== name)
+  )
+    editTavern((data) => {
+      const current = ownedCreation(data, customer, id);
+      const currentDraft = data.drafts.find(
+        (entry) => entry.id === id && entry.customer === customer,
+      );
+      if (current && currentDraft) {
+        current.name = name;
+        currentDraft.custom.review.name = name;
+      }
+    });
+  if (creation.photo === "ready" || creation.photo === "pending")
+    return creation.photo;
+  if (inFlight.has(id)) return "pending";
   const ordered = tavern.orders.some(
     (order) =>
       order.customer === customer &&
@@ -68,17 +83,6 @@ export async function startDiyPhoto(
 
   inFlight.add(id);
   try {
-    if (valid && name)
-      editTavern((data) => {
-        const current = ownedCreation(data, customer, id);
-        const currentDraft = data.drafts.find(
-          (entry) => entry.id === id && entry.customer === customer,
-        );
-        if (current && currentDraft) {
-          current.name = name;
-          currentDraft.custom.review.name = name;
-        }
-      });
     const task = await submitDrinkPhoto(creation);
     return saveStatus(customer, id, "pending", task);
   } catch (error) {
